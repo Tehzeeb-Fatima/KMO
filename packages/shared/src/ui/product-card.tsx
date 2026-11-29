@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { cdnImage } from "../lib/product-image";
 import { SaleTagBadge } from "./sale-tag";
+import { ProductCardImage } from "./product-card-image";
 
 export interface ProductCardProps {
   href: string;
@@ -93,21 +94,7 @@ export function ProductCard({
         }}
       >
         {imageUrl ? (
-          // A real <img> over the background so search engines index the photo.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={cdnImage(imageUrl, 500)}
-            alt={name}
-            loading="lazy"
-            // If the CDN has a bad copy (e.g. a cached 404), fall back to the original file.
-            onError={(e) => {
-              const el = e.currentTarget;
-              if (el.dataset.fallback) return;
-              el.dataset.fallback = "1";
-              el.src = imageUrl;
-            }}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          <ProductCardImage src={cdnImage(imageUrl, 500)} original={imageUrl} alt={name} />
         ) : null}
         {promoLabel ? (
           <span className="absolute left-2.5 top-2.5 rounded bg-accent px-[7px] py-1 text-[12px] font-bold text-white">
