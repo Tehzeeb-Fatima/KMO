@@ -42,9 +42,10 @@ export const metadata: Metadata = {
     siteName: "Karachi Mart Online",
     url: SITE_URL,
     title: "Karachi Mart Online – Online Shopping in Karachi",
-    description: SITE_DESCRIPTION,
+    // short so WhatsApp/Facebook previews don't cut it off
+    description: "Verified Karachi stores: fashion, home & kitchen, jewellery and more. Cash on delivery across Karachi.",
     locale: "en_PK",
-    images: [{ url: "/hero/welcome.jpg", alt: "Karachi Mart Online" }],
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Karachi Mart Online" }],
   },
   twitter: { card: "summary_large_image" },
   // Set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION to the Search Console code.
