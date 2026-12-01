@@ -745,7 +745,7 @@ export async function removeProductVideo(supabase: Client, productId: string, ur
 /** Private purchase (wholesaler) price. Only the owning vendor and admins can read it. */
 export async function getProductPurchasePrice(supabase: Client, productId: string): Promise<number | null> {
   const { data, error } = await supabase
-    .from("product_costs" as never)
+    .from("product_purchase_prices" as never)
     .select("purchase_price")
     .eq("product_id", productId)
     .maybeSingle();
@@ -761,12 +761,12 @@ export async function setProductPurchasePrice(
   price: number | null,
 ): Promise<void> {
   if (price === null) {
-    const { error } = await supabase.from("product_costs" as never).delete().eq("product_id", productId);
+    const { error } = await supabase.from("product_purchase_prices" as never).delete().eq("product_id", productId);
     if (error) throw error;
     return;
   }
   const { error } = await supabase
-    .from("product_costs" as never)
+    .from("product_purchase_prices" as never)
     .upsert({ product_id: productId, purchase_price: price, updated_at: new Date().toISOString() } as never);
   if (error) throw error;
 }
