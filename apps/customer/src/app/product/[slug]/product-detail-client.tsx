@@ -109,6 +109,16 @@ export default function ProductDetailClient({
     setActiveImage(0);
   }, [selectedColour]);
 
+  /** Starts loading a design/colour's photo as soon as the shopper points at it, so the swap is instant. */
+  const preloadOptionPhoto = (optionName: string, value: string) => {
+    if (!product || optionName !== colourOption) return;
+    const ids = product.product_variants.filter((v) => variantOptions(v)[optionName] === value).map((v) => v.id);
+    const photo = product.product_images
+      .filter((i) => i.variant_id && ids.includes(i.variant_id))
+      .sort((a, b) => a.sort_order - b.sort_order)[0];
+    if (photo) new window.Image().src = cdnImage(photo.url, 1200);
+  };
+
   const selectedVariant = useMemo(
     () => (product && product.product_variants.length ? findVariant(product.product_variants, selectedOptions) : null),
     [product, selectedOptions],
@@ -368,23 +378,8 @@ export default function ProductDetailClient({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-[26px] xl:grid-cols-[460px_minmax(0,1fr)_316px]">
         {/* gallery: stays in view on laptops while the details scroll */}
         <div className="lg:sticky lg:top-4">
-          <div
-            className="relative aspect-square w-full overflow-hidden rounded-[10px] border border-border bg-surface"
-            style={{
-              background: images[activeImage]
-                ? `url(${cdnImage(images[activeImage].url, 1200)}) center/cover`
-                : "repeating-linear-gradient(135deg,#F3ECE8 0 10px,#E9DFD9 10px 20px)",
-            }}
-          >
-            {images[activeImage] ? (
-              // A real <img> (not only a CSS background) so search engines index the photo.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cdnImage(images[activeImage].url, 1200)}
-                alt={product.name}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            ) : null}
+          <div className="relative aspect-square w-full overflow-hidden rounded-[10px] border border-border bg-surface">
+            <SmoothPhoto url={images[activeImage] ? cdnImage(images[activeImage].url, 1200) : null} alt={product.name} />
             {images.length > 1 ? (
               <>
                 <button
@@ -523,6 +518,8 @@ export default function ProductDetailClient({
                     <button
                       key={value}
                       type="button"
+                      onPointerEnter={() => preloadOptionPhoto(optionName, value)}
+                      onPointerDown={() => preloadOptionPhoto(optionName, value)}
                       onClick={() =>
                         setSelectedOptions((prev) => {
                           const next = { ...prev, [optionName]: value };
@@ -963,5 +960,38 @@ function ProductVideo({ url }: { url: string }) {
       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[12.5px] text-white">▶</span>
       Watch video
     </button>
+  );
+}
+
+
+/** The main product photo. A new photo loads in the background first, then fades in over the old one. */
+function SmoothPhoto({ url, alt }: { url: string | null; alt: string }) {
+  const [shown, setShown] = useState<string | null>(url);
+  useEffect(() => {
+    if (!url) {
+      setShown(null);
+      return;
+    }
+    if (url === shown) return;
+    let cancelled = false;
+    const img = new window.Image();
+    const done = () => {
+      if (!cancelled) setShown(url);
+    };
+    img.onload = done;
+    img.onerror = done;
+    img.src = url;
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url]);
+  if (!shown) {
+    return <div className="absolute inset-0" style={{ background: "repeating-linear-gradient(135deg,#F3ECE8 0 10px,#E9DFD9 10px 20px)" }} />;
+  }
+  return (
+    // A real <img> so search engines index the photo.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img key={shown} src={shown} alt={alt} className="kmo-photo-fade absolute inset-0 h-full w-full object-cover" />
   );
 }

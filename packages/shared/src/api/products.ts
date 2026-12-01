@@ -97,6 +97,8 @@ export async function getProductBySlug(
     .from("products")
     .select(PRODUCT_WITH_MEDIA_SELECT)
     .eq("slug", slug)
+    // Options in the order the vendor added them, not in random row order.
+    .order("created_at", { referencedTable: "product_variants", ascending: true })
     .maybeSingle();
   if (error) throw error;
   return data as unknown as ProductWithMedia | null;

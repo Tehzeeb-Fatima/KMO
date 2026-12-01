@@ -198,3 +198,15 @@
     scrollbar-color: #6b2fa0 #f1e8f8;
   }
 }
+
+/* Product photo cross-fade when a design/colour is picked. */
+@keyframes kmo-photo-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.kmo-photo-fade {
+  animation: kmo-photo-fade 0.35s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kmo-photo-fade { animation: none; }
+}
