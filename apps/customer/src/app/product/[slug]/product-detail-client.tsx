@@ -379,7 +379,11 @@ export default function ProductDetailClient({
         {/* gallery: stays in view on laptops while the details scroll */}
         <div className="lg:sticky lg:top-4">
           <div className="relative aspect-square w-full overflow-hidden rounded-[10px] border border-border bg-surface">
-            <SmoothPhoto url={images[activeImage] ? cdnImage(images[activeImage].url, 1200) : null} alt={product.name} />
+            <SmoothPhoto
+              url={images[activeImage] ? cdnImage(images[activeImage].url, 1200) : null}
+              original={images[activeImage]?.url ?? null}
+              alt={product.name}
+            />
             {images.length > 1 ? (
               <>
                 <button
@@ -413,10 +417,16 @@ export default function ProductDetailClient({
                   onClick={() => setActiveImage(i)}
                   className="h-14 w-14 shrink-0 rounded-lg sm:h-20 sm:w-20"
                   style={{
-                    background: `url(${cdnImage(img.url, 200)}) center/cover`,
                     border: i === activeImage ? "2px solid var(--color-accent)" : "2px solid transparent",
                   }}
-                />
+                >
+                  <FallbackImg
+                    src={cdnImage(img.url, 200)}
+                    original={img.url}
+                    alt=""
+                    className="h-full w-full rounded-md object-cover"
+                  />
+                </button>
               ))}
             </div>
           ) : null}
@@ -965,7 +975,7 @@ function ProductVideo({ url }: { url: string }) {
 
 
 /** The main product photo. A new photo loads in the background first, then fades in over the old one. */
-function SmoothPhoto({ url, alt }: { url: string | null; alt: string }) {
+function SmoothPhoto({ url, original, alt }: { url: string | null; original: string | null; alt: string }) {
   const [shown, setShown] = useState<string | null>(url);
   useEffect(() => {
     if (!url) {
@@ -975,11 +985,13 @@ function SmoothPhoto({ url, alt }: { url: string | null; alt: string }) {
     if (url === shown) return;
     let cancelled = false;
     const img = new window.Image();
-    const done = () => {
+    img.onload = () => {
       if (!cancelled) setShown(url);
     };
-    img.onload = done;
-    img.onerror = done;
+    // CDN copy missing: show the original file instead.
+    img.onerror = () => {
+      if (!cancelled) setShown(original ?? url);
+    };
     img.src = url;
     return () => {
       cancelled = true;
@@ -992,6 +1004,24 @@ function SmoothPhoto({ url, alt }: { url: string | null; alt: string }) {
   return (
     // A real <img> so search engines index the photo.
     // eslint-disable-next-line @next/next/no-img-element
-    <img key={shown} src={shown} alt={alt} className="kmo-photo-fade absolute inset-0 h-full w-full object-cover" />
+    <img
+      key={shown}
+      src={shown}
+      alt={alt}
+      onError={() => {
+        if (original && shown !== original) setShown(original);
+      }}
+      className="kmo-photo-fade absolute inset-0 h-full w-full object-cover"
+    />
+  );
+}
+
+/** A photo through the CDN that falls back to the original file if the CDN copy fails to load. */
+function FallbackImg({ src, original, alt, className }: { src: string; original: string; alt: string; className?: string }) {
+  const [url, setUrl] = useState(src);
+  useEffect(() => setUrl(src), [src]);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt={alt} className={className} onError={() => url !== original && setUrl(original)} />
   );
 }
