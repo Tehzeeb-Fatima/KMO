@@ -8,11 +8,13 @@ import {
   createProductVariant,
   deleteProductPermanently,
   getMyVendor,
+  getProductPurchasePrice,
   listCategories,
   listMyProducts,
   listVendorCategories,
   removeProductImage,
   removeProductVariant,
+  setProductPurchasePrice,
   updateProduct,
   uploadProductImage,
 } from "@kmo/shared/api";
@@ -494,6 +496,7 @@ function ProductForm({
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [compareAtPrice, setCompareAtPrice] = useState("");
+  const [purchasePrice, setPurchasePrice] = useState("");
   const [stock, setStock] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
@@ -517,6 +520,13 @@ function ProductForm({
   const [customType, setCustomType] = useState("");
   const [variantValue, setVariantValue] = useState("");
   const [variantQty, setVariantQty] = useState("");
+
+  useEffect(() => {
+    if (!productId) return;
+    getProductPurchasePrice(supabase, productId)
+      .then((v) => setPurchasePrice(v === null ? "" : String(v)))
+      .catch(() => {});
+  }, [productId]);
 
   useEffect(() => {
     if (!product) return;
@@ -703,6 +713,7 @@ function ProductForm({
         });
         id = created.id;
       }
+      await setProductPurchasePrice(supabase, id, purchasePrice.trim() && Number(purchasePrice) >= 0 ? Number(purchasePrice) : null);
 
       for (const imageId of removedImageIds) await removeProductImage(supabase, imageId);
 
@@ -802,6 +813,15 @@ function ProductForm({
                   placeholder="e.g. 2000 — shown crossed out"
                   value={compareAtPrice}
                   onChange={(e) => setCompareAtPrice(e.target.value)}
+                  className={inputClass}
+                />
+              </FormField>
+              <FormField label="Purchase price (optional)">
+                <input
+                  inputMode="numeric"
+                  placeholder="e.g. 1000 — hidden on the website"
+                  value={purchasePrice}
+                  onChange={(e) => setPurchasePrice(e.target.value)}
                   className={inputClass}
                 />
               </FormField>

@@ -741,3 +741,32 @@ export async function removeProductVideo(supabase: Client, productId: string, ur
   const { error } = await supabase.from("products").update({ video_url: null }).eq("id", productId);
   if (error) throw error;
 }
+
+/** Private purchase (wholesaler) price. Only the owning vendor and admins can read it. */
+export async function getProductPurchasePrice(supabase: Client, productId: string): Promise<number | null> {
+  const { data, error } = await supabase
+    .from("product_costs" as never)
+    .select("purchase_price")
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (error) throw error;
+  const row = data as { purchase_price: number } | null;
+  return row ? Number(row.purchase_price) : null;
+}
+
+/** Saves the purchase price, or clears it when empty/null. */
+export async function setProductPurchasePrice(
+  supabase: Client,
+  productId: string,
+  price: number | null,
+): Promise<void> {
+  if (price === null) {
+    const { error } = await supabase.from("product_costs" as never).delete().eq("product_id", productId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase
+    .from("product_costs" as never)
+    .upsert({ product_id: productId, purchase_price: price, updated_at: new Date().toISOString() } as never);
+  if (error) throw error;
+}
