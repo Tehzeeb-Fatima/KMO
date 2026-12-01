@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getAdminOverviewStats,
@@ -6,14 +7,29 @@ import {
   getPendingApprovals,
   setVendorStatus,
   updateProduct,
+  getProductById,
+  type ProductWithMedia,
   type PendingApprovalItem,
 } from "@kmo/shared/api";
 import { supabase } from "../lib/supabase";
+import { ProductPreviewModal } from "../components/product-preview-modal";
 
 const MONEY = (n: number) => `Rs. ${Math.round(n).toLocaleString()}`;
 
 export function OverviewPage() {
   const queryClient = useQueryClient();
+  const [previewing, setPreviewing] = useState<ProductWithMedia | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+
+  async function handleView(id: string) {
+    setOpening(id);
+    try {
+      const product = await getProductById(supabase, id);
+      if (product) setPreviewing(product);
+    } finally {
+      setOpening(null);
+    }
+  }
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["admin-overview"],
@@ -123,6 +139,16 @@ export function OverviewPage() {
                 <span className="text-[11.5px] text-muted-table">{item.meta}</span>
               </div>
               <div className="flex flex-shrink-0 gap-2">
+                {item.kind === "product" ? (
+                  <button
+                    type="button"
+                    disabled={opening === item.id}
+                    onClick={() => handleView(item.id)}
+                    className="cursor-pointer rounded-[7px] border border-border bg-surface px-4 py-2 text-xs font-bold text-primary disabled:opacity-60"
+                  >
+                    {opening === item.id ? "Opening…" : "View"}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => handleApprove(item)}
@@ -142,6 +168,7 @@ export function OverviewPage() {
           ))
         )}
       </div>
+      {previewing ? <ProductPreviewModal product={previewing} onClose={() => setPreviewing(null)} /> : null}
     </div>
   );
 }
