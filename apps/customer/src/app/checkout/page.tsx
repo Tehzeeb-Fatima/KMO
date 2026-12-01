@@ -63,6 +63,7 @@ function CheckoutContent() {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [founderPicked, setFounderPicked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
@@ -161,6 +162,7 @@ function CheckoutContent() {
         paymentMethod,
         couponCode: coupon?.code,
         walletAmount: walletToUse || undefined,
+        deliveryMethod: founderDelivery ? "founder" : "standard",
       });
     },
     onSuccess: (result) => {
@@ -207,7 +209,13 @@ function CheckoutContent() {
           : defaultFee;
     return { vendorId, storeName: vendorItems[0]?.products.vendors?.store_name ?? "Store", fee };
   });
-  const deliveryFee = deliveryFeesByVendor.reduce((sum, v) => sum + v.fee, 0);
+  const standardDeliveryFee = deliveryFeesByVendor.reduce((sum, v) => sum + v.fee, 0);
+  // "Hand Deliver By the Founder": Karachi only, admin-set fee charged once
+  // for the whole checkout (same as place_order).
+  const founderAvailable = inKarachi && platformSettings?.founder_delivery_enabled === true;
+  const founderFee = Number(platformSettings?.founder_delivery_fee ?? 0);
+  const founderDelivery = founderAvailable && founderPicked;
+  const deliveryFee = founderDelivery ? founderFee : standardDeliveryFee;
   // No city yet means no price yet: never show a delivery as free before it is.
   const deliveryLabel = (fee: number) =>
     !deliveryCity ? "Select city" : deliveryLoading ? "…" : fee === 0 ? t.checkout.free : `Rs. ${fee.toLocaleString()}`;
@@ -485,7 +493,33 @@ function CheckoutContent() {
                 : `Add Rs. ${Math.ceil(KARACHI_FREE_DELIVERY_MIN - subtotal).toLocaleString()} more for free delivery in Karachi.`}
             </p>
           ) : null}
-          {deliveryFeesByVendor.length > 1 ? (
+          {founderAvailable && items && items.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {[
+                { founder: false, title: "Standard delivery", sub: "", fee: standardDeliveryFee },
+                { founder: true, title: "Hand Deliver By the Founder", sub: "Karachi Applicable only", fee: founderFee },
+              ].map((o) => (
+                <label
+                  key={o.title}
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 ${founderPicked === o.founder ? "border-primary bg-primary-tint" : "border-border-primary"}`}
+                >
+                  <input
+                    type="radio"
+                    name="delivery-method"
+                    checked={founderPicked === o.founder}
+                    onChange={() => setFounderPicked(o.founder)}
+                    className="accent-primary"
+                  />
+                  <span className="flex flex-1 flex-col">
+                    <span className="text-[14.5px] font-semibold text-ink-dark">{o.title}</span>
+                    {o.sub ? <span className="text-[12.5px] text-muted">{o.sub}</span> : null}
+                  </span>
+                  <span className="text-[14px] font-semibold text-ink-dark">{deliveryLabel(o.fee)}</span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+          {deliveryFeesByVendor.length > 1 && !founderDelivery ? (
             <div className="flex flex-col gap-1 border-t border-[#F1EAE6] pt-3">
               <span className="text-[13.5px] font-bold uppercase tracking-[0.04em] text-muted">
                 {t.checkout.delivery}

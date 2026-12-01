@@ -833,6 +833,7 @@ export interface Database {
           loyalty_redeem_refunded: boolean;
           wallet_amount_used: number;
           wallet_refunded: boolean;
+          delivery_method: string;
           payment_method: PaymentMethod;
           status: OrderStatus;
           subtotal: number;
@@ -1103,6 +1104,8 @@ export interface Database {
           free_delivery_threshold: number | null;
           whatsapp_number: string | null;
           dc_reminder_enabled: boolean;
+          founder_delivery_enabled: boolean;
+          founder_delivery_fee: number;
           product_discounts_enabled: boolean;
           sale_tag_text: string | null;
           dc_info_popup_enabled: boolean;
@@ -1138,6 +1141,8 @@ export interface Database {
           free_delivery_threshold?: number | null;
           whatsapp_number?: string | null;
           dc_reminder_enabled?: boolean;
+          founder_delivery_enabled?: boolean;
+          founder_delivery_fee?: number;
           sale_tag_text?: string | null;
           dc_info_popup_enabled?: boolean;
           updated_at?: string;
@@ -1172,6 +1177,8 @@ export interface Database {
           free_delivery_threshold?: number | null;
           whatsapp_number?: string | null;
           dc_reminder_enabled?: boolean;
+          founder_delivery_enabled?: boolean;
+          founder_delivery_fee?: number;
           sale_tag_text?: string | null;
           dc_info_popup_enabled?: boolean;
           updated_at?: string;

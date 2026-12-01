@@ -18,6 +18,8 @@ export interface PlaceOrderInput {
   /** Loyalty points to spend; place_order caps it to the allowed share. */
   /** Rupees to pay from the KMO wallet (server caps it at balance and order total). */
   walletAmount?: number;
+  /** "founder" = Hand Deliver By the Founder (Karachi only, admin-set fee). */
+  deliveryMethod?: "standard" | "founder";
 }
 
 export interface PlaceOrderResult {
@@ -36,6 +38,7 @@ export async function placeOrder(
       payment_method: input.paymentMethod,
       coupon_code: input.couponCode || undefined,
       wallet_amount: input.walletAmount || undefined,
+      delivery_method: input.deliveryMethod === "founder" ? "founder" : undefined,
     },
   });
   if (error) throw await functionError(error);

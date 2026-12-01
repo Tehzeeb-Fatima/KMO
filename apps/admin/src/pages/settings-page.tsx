@@ -401,6 +401,11 @@ export function SettingsPage() {
         </div>
       </div>
 
+      <FounderDeliveryCard
+        enabled={settings?.founder_delivery_enabled ?? false}
+        fee={Number(settings?.founder_delivery_fee ?? 0)}
+      />
+
       <ProductDiscountsCard
         enabled={settings?.product_discounts_enabled ?? true}
         saleTag={settings?.sale_tag_text ?? null}
@@ -795,6 +800,66 @@ function DefaultDeliveryRatesCard() {
         onConfirm={() => deleteMutation.mutate(pendingDelete!.id)}
         onCancel={() => setPendingDelete(null)}
       />
+    </div>
+  );
+}
+
+/** "Hand Deliver By the Founder": a Karachi-only option at checkout, at this fee. */
+function FounderDeliveryCard({ enabled, fee }: { enabled: boolean; fee: number }) {
+  const queryClient = useQueryClient();
+  const [feeText, setFeeText] = useState(String(fee));
+  useEffect(() => setFeeText(String(fee)), [fee]);
+  const save = useMutation({
+    mutationFn: (patch: { founder_delivery_enabled?: boolean; founder_delivery_fee?: number }) =>
+      updatePlatformSettings(supabase, patch),
+    onSuccess: (updated) => queryClient.setQueryData(["platform-settings"], updated),
+  });
+  const feeNum = Number(feeText);
+  const feeValid = feeText.trim() !== "" && Number.isFinite(feeNum) && feeNum >= 0;
+
+  return (
+    <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-surface p-[22px_24px]">
+      <p className="text-[15px] font-bold text-ink">Founder hand delivery</p>
+      <p className="text-xs text-muted">
+        On: Karachi customers see &ldquo;Hand Deliver By the Founder&rdquo; at checkout (Karachi Applicable only). If they
+        pick it, this delivery charge applies once to the whole order instead of the normal delivery charge.
+      </p>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          disabled={save.isPending}
+          onClick={() => save.mutate({ founder_delivery_enabled: !enabled })}
+          className="flex h-[23px] w-[42px] shrink-0 items-center rounded-full p-[2px] transition-colors disabled:opacity-60"
+          style={{
+            background: enabled ? "var(--color-accent)" : "var(--color-border)",
+            justifyContent: enabled ? "flex-end" : "flex-start",
+          }}
+        >
+          <span className="h-[19px] w-[19px] rounded-full bg-white" />
+        </button>
+        <span className="text-[13px] font-semibold text-ink-dark">{enabled ? "On" : "Off"}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] font-semibold text-ink-dark">Founder delivery charge (Rs.)</span>
+        <input
+          type="number"
+          min={0}
+          value={feeText}
+          onChange={(e) => setFeeText(e.target.value)}
+          className="w-[140px] rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-ink-dark outline-none focus:border-primary-light"
+        />
+        <button
+          type="button"
+          disabled={save.isPending || !feeValid || feeNum === fee}
+          onClick={() => save.mutate({ founder_delivery_fee: feeNum })}
+          className="rounded-md bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+        >
+          {save.isPending ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {save.isError ? <p className="text-[12.5px] text-accent">{(save.error as Error).message}</p> : null}
     </div>
   );
 }

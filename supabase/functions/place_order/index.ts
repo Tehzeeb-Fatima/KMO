@@ -65,6 +65,7 @@ Deno.serve(async (req: Request) => {
     coupon_code?: string;
     redeem_points?: number;
     wallet_amount?: number;
+    delivery_method?: string;
   };
   try {
     body = await req.json();
@@ -165,7 +166,7 @@ Deno.serve(async (req: Request) => {
   const { data: settings } = await admin
     .from("platform_settings")
     .select(
-      "default_commission_rate, commission_free_months, loyalty_enabled, loyalty_point_value, loyalty_min_redeem_points, loyalty_max_redeem_percent, dc_reminder_enabled",
+      "default_commission_rate, commission_free_months, loyalty_enabled, loyalty_point_value, loyalty_min_redeem_points, loyalty_max_redeem_percent, dc_reminder_enabled, founder_delivery_enabled, founder_delivery_fee",
     )
     .single();
   const defaultCommissionRate = settings?.default_commission_rate ?? 0;
@@ -257,6 +258,15 @@ Deno.serve(async (req: Request) => {
   }, 0);
   const karachiFreeDelivery = isKarachi(address.city) && cartSubtotal >= KARACHI_FREE_DELIVERY_MIN;
 
+  // "Hand Deliver By the Founder": Karachi only, while the admin offers it.
+  // One fee for the whole checkout (on the first order); the rest are free.
+  const founderDelivery = body.delivery_method === "founder";
+  if (founderDelivery && !(settings?.founder_delivery_enabled === true && isKarachi(address.city))) {
+    return json({ error: "Hand delivery by the founder is only available for Karachi addresses." }, 400);
+  }
+  const founderFee = founderDelivery ? Math.max(0, Number(settings?.founder_delivery_fee ?? 0)) : 0;
+  let founderFeeCharged = false;
+
   for (const [vendorId, items] of byVendor) {
     const subtotal = items.reduce((sum, item) => {
       const product = item.products as unknown as { price: number };
@@ -268,7 +278,11 @@ Deno.serve(async (req: Request) => {
     }, 0);
     // Saved vendor charges apply only while admin allows vendor-set charges.
     const vendorRate = settings?.dc_reminder_enabled === true ? deliveryRateByVendor.get(vendorId) : undefined;
-    const deliveryFee = karachiFreeDelivery
+    const deliveryFee = founderDelivery
+      ? founderFeeCharged
+        ? 0
+        : ((founderFeeCharged = true), founderFee)
+      : karachiFreeDelivery
       ? 0
       : vendorRate
         ? deliveryFeeFor(subtotal, vendorRate.fee, vendorRate.free_delivery_threshold)
@@ -481,6 +495,7 @@ Deno.serve(async (req: Request) => {
         ship_area: address.area,
         ship_city: address.city,
         payment_method: body.payment_method as never,
+        delivery_method: founderDelivery ? "founder" : "standard",
         subtotal,
         delivery_fee: deliveryFee,
         total,

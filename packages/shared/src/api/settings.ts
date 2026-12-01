@@ -37,6 +37,8 @@ export async function updatePlatformSettings(
       | "free_delivery_threshold"
       | "whatsapp_number"
       | "dc_reminder_enabled"
+      | "founder_delivery_enabled"
+      | "founder_delivery_fee"
       | "sale_tag_text"
       | "dc_info_popup_enabled"
       | "loyalty_enabled"
