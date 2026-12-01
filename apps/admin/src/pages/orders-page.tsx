@@ -16,6 +16,7 @@ import { ConfirmDialog, StatusBadge } from "@kmo/shared/ui";
 import { ORDER_STATUS_META, ORDER_STATUS_FLOW } from "@kmo/shared/lib";
 import { useAuth } from "@kmo/shared/auth";
 import { supabase } from "../lib/supabase";
+import { isSuperAdmin } from "../lib/bookkeeping";
 
 const CUSTOMER_URL = import.meta.env.VITE_CUSTOMER_URL ?? "https://karachimartonline.com";
 
@@ -223,22 +224,32 @@ function OrderDetail({
     },
   });
 
+  const { data: superAdmin } = useQuery({ queryKey: ["is-super-admin"], queryFn: isSuperAdmin });
+  const [pickStatus, setPickStatus] = useState<OrderStatus | "">("");
+  const [reason, setReason] = useState("");
+  const needsReason = pickStatus === "cancelled" || pickStatus === "returned";
+
   const mutation = useMutation({
-    mutationFn: async (status: OrderStatus) => {
+    mutationFn: async ({ status, note }: { status: OrderStatus; note?: string }) => {
       await updateOrderStatus(supabase, order.id, status);
       if (order.vendors?.owner_id) {
         await notifyUser(supabase, order.vendors.owner_id, {
           type: "order_status",
           title: `Order #${order.order_number} → ${ORDER_STATUS_META[status].label}`,
-          body: "The KMO team updated the status of one of your orders.",
+          body: note
+            ? `The KMO team updated this order. Reason: ${note}`
+            : "The KMO team updated the status of one of your orders.",
           link: "/orders",
         });
       }
-      return status;
+      return { status, note };
     },
-    onSuccess: (status) => {
+    onSuccess: ({ status, note }) => {
       queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
-      if (user) void logAdminAction(supabase, user.id, `order.status.${status}`, "order", order.id);
+      if (user)
+        void logAdminAction(supabase, user.id, `order.status.${status}`, "order", order.id, note ? { reason: note } : undefined);
+      setPickStatus("");
+      setReason("");
     },
   });
 
@@ -362,12 +373,56 @@ function OrderDetail({
           {nextStatus && order.status !== "cancelled" ? (
             <button
               type="button"
-              onClick={() => mutation.mutate(nextStatus)}
+              onClick={() => mutation.mutate({ status: nextStatus })}
               disabled={mutation.isPending}
               className="rounded-[9px] border border-border bg-white px-3 py-3 text-[13.5px] font-bold text-primary disabled:opacity-60"
             >
               Mark as {ORDER_STATUS_META[nextStatus].label.toLowerCase()}
             </button>
+          ) : null}
+
+          {superAdmin ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-muted-table">
+                Set status (super admin)
+              </p>
+              <select
+                value={pickStatus}
+                onChange={(e) => setPickStatus(e.target.value as OrderStatus | "")}
+                className="rounded-lg border border-border px-3 py-2.5 text-[13px] text-ink-dark"
+              >
+                <option value="">Select status…</option>
+                {(Object.keys(ORDER_STATUS_META) as OrderStatus[])
+                  .filter((s) => s !== order.status)
+                  .map((s) => (
+                    <option key={s} value={s}>
+                      {s === "cancelled" ? "Reject / Cancel (with reason)" : ORDER_STATUS_META[s].label}
+                    </option>
+                  ))}
+              </select>
+              {needsReason ? (
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Reason (required)"
+                  rows={3}
+                  className="rounded-lg border border-border px-3 py-2 text-[13px] outline-none focus:border-primary-light"
+                />
+              ) : null}
+              <button
+                type="button"
+                disabled={!pickStatus || (needsReason && !reason.trim()) || mutation.isPending}
+                onClick={() =>
+                  pickStatus && mutation.mutate({ status: pickStatus, note: needsReason ? reason.trim() : undefined })
+                }
+                className="rounded-[9px] bg-primary px-3 py-2.5 text-[13px] font-bold text-white disabled:opacity-50"
+              >
+                Update status
+              </button>
+              {mutation.isError ? (
+                <p className="text-[12px] font-semibold text-danger">{(mutation.error as Error).message}</p>
+              ) : null}
+            </div>
           ) : null}
 
           <button
