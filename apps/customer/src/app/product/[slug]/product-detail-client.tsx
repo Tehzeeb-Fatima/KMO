@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Link2, Share2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getProductBySlug,
@@ -440,9 +440,12 @@ export default function ProductDetailClient({
               {product.vendors.store_name}
             </p>
           ) : null}
-          <h1 className="text-2xl font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[27px]">
-            {product.name}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-2xl font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[27px]">
+              {product.name}
+            </h1>
+            <ShareMenu slug={product.slug} name={product.name} />
+          </div>
           {product.brand ? (
             <p className="text-[15.5px] text-muted">
               {t.product.brand} <span className="font-semibold text-ink-dark">{product.brand}</span>
@@ -957,6 +960,83 @@ export default function ProductDetailClient({
 }
 
 /** Loads the video only when the shopper asks for it, to save their data. */
+function ShareMenu({ slug, name }: { slug: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const link = () => `${window.location.origin}/product/${slug}`;
+  const text = `${name} - Karachi Mart Online`;
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link());
+    } catch {
+      window.prompt("Copy this link", link());
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function shareClick() {
+    // Phones: open the device share sheet (WhatsApp, Instagram, etc.)
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: name, text, url: link() });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+      }
+    }
+    setOpen((v) => !v);
+  }
+
+  const itemCls =
+    "flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-[14px] text-ink hover:bg-primary-tint";
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={shareClick}
+        aria-label="Share this product"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border text-ink hover:bg-primary-tint"
+      >
+        <Share2 className="h-[18px] w-[18px]" />
+      </button>
+      {open ? (
+        <>
+          <button type="button" aria-label="Close" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-[10px] border border-border bg-surface shadow-lg">
+            <a
+              className={itemCls}
+              href={`https://wa.me/?text=${encodeURIComponent(`${text}
+${link()}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              WhatsApp
+            </a>
+            <a
+              className={itemCls}
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link())}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              Facebook
+            </a>
+            <button type="button" className={itemCls} onClick={copyLink}>
+              {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+              {copied ? "Link copied" : "Copy link"}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function ProductVideo({ url }: { url: string }) {
   const [open, setOpen] = useState(false);
   return open ? (
