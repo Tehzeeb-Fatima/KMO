@@ -999,6 +999,7 @@ export interface Database {
           placement: string;
           link_area_mobile: Json | null;
           link_area_mobile_ur: Json | null;
+          extra_links: Json | null;
           link_area: Json | null;
           link_area_ur: Json | null;
           title: string | null;
@@ -1017,6 +1018,7 @@ export interface Database {
           placement?: string;
           link_area_mobile?: Json | null;
           link_area_mobile_ur?: Json | null;
+          extra_links?: Json | null;
           image_url: string;
           title?: string | null;
           link_url?: string | null;
@@ -1034,6 +1036,7 @@ export interface Database {
           placement?: string;
           link_area_mobile?: Json | null;
           link_area_mobile_ur?: Json | null;
+          extra_links?: Json | null;
           image_url?: string;
           title?: string | null;
           link_url?: string | null;

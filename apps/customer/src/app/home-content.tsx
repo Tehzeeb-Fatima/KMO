@@ -518,6 +518,12 @@ function usePhone() {
   return phone;
 }
 
+type ExtraLink = { url: string; label?: string; area?: Record<string, string> | null; area_mobile?: Record<string, string> | null };
+/** More clickable spots on a banner, beside its main link (for example two buttons). */
+function extraLinks(b: BannerRow): ExtraLink[] {
+  return Array.isArray(b.extra_links) ? (b.extra_links as unknown as ExtraLink[]).filter((l) => l && typeof l.url === "string") : [];
+}
+
 function HomeBanner({ banners }: { banners: BannerRow[] | undefined }) {
   const { locale } = useLanguage();
   const slides = banners ?? [];
@@ -619,6 +625,18 @@ function HomeBanner({ banners }: { banners: BannerRow[] | undefined }) {
                     <a href={b.link_url} aria-label={label} className={linkClass} style={linkArea ?? undefined} />
                   )
                 ) : null}
+                {isActive
+                  ? extraLinks(b).map((l, k) => {
+                      const area = (phoneMedia ? l.area_mobile : l.area) ?? null;
+                      const cls = "absolute rounded-full";
+                      const style = (area ?? undefined) as CSSProperties | undefined;
+                      return l.url.startsWith("/") ? (
+                        <Link key={k} href={l.url} aria-label={l.label ?? label} className={cls} style={style} />
+                      ) : (
+                        <a key={k} href={l.url} aria-label={l.label ?? label} className={cls} style={style} />
+                      );
+                    })
+                  : null}
               </div>
             </div>
           );
