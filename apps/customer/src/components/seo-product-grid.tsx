@@ -12,7 +12,7 @@ export function SeoProductGrid({ products }: { products: GridProduct[] }) {
       {products.map((p) => (
         <ProductCard
           key={p.id}
-          href={`/product/${p.slug}`}
+          href={p.href ?? `/product/${p.slug}`}
           LinkComponent={Link}
           imageUrl={p.imageUrl}
           vendorName={p.vendorName}

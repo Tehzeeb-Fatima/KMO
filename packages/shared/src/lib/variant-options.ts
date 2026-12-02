@@ -159,3 +159,34 @@ export function colourCards(
   });
   return cards.length >= 2 ? cards : [];
 }
+
+/** Listing cards for one product: a card per colour/design that has its own photo
+ *  (so 10 colours show as 10 products), or a single plain card. */
+export function listingCards<
+  P extends {
+    slug: string;
+    name: string;
+    product_variants: (VariantLike & { id: string })[];
+    product_images: { url: string; sort_order: number; variant_id?: string | null }[] | null;
+  },
+>(p: P, onlyColour?: string | null): { p: P; colour: string | null; imageUrl: string | undefined; href: string; name: string }[] {
+  let cards = colourCards(p.product_variants, p.product_images);
+  if (onlyColour) {
+    const one = cards.filter((c) => c.colour.toLowerCase() === onlyColour.toLowerCase());
+    if (one.length) cards = one;
+  }
+  if (!cards.length) {
+    const first = (p.product_images ?? []).reduce<{ url: string; sort_order: number } | null>(
+      (b, i) => (!b || i.sort_order < b.sort_order ? i : b),
+      null,
+    );
+    return [{ p, colour: null, imageUrl: first?.url, href: `/product/${p.slug}`, name: p.name }];
+  }
+  return cards.map((c) => ({
+    p,
+    colour: c.colour,
+    imageUrl: c.imageUrl,
+    href: `/product/${p.slug}?colour=${encodeURIComponent(c.colour)}`,
+    name: `${p.name} – ${c.colour}`,
+  }));
+}

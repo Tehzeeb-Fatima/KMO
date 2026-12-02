@@ -20,7 +20,7 @@ import {
   toPricingPromotions,
   type TopCategory,
 } from "@kmo/shared/api";
-import { CATEGORY_ICONS, cardPricing, cardStats, cdnImage, mainCategories, type CategoryIconKey, mainImageUrl, uniqueByName } from "@kmo/shared/lib";
+import { CATEGORY_ICONS, cardPricing, cardStats, cdnImage, listingCards, mainCategories, type CategoryIconKey, mainImageUrl, uniqueByName } from "@kmo/shared/lib";
 import { Countdown, ProductCard } from "@kmo/shared/ui";
 import { supabase } from "@/lib/supabase";
 import { HorizontalSlider } from "@/components/horizontal-slider";
@@ -797,11 +797,13 @@ function PromotionBlock({
               ref={sliderRef}
               className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth sm:gap-4"
             >
-              {products.map((p) => (
-                <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-5rem)/6)]">
-                  <PromoProductCard product={p} pricingPromotions={pricingPromotions} />
-                </div>
-              ))}
+              {products.flatMap((p) =>
+                listingCards(p).map((c) => (
+                  <div key={`${p.id}-${c.colour ?? ""}`} className="w-[46%] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-5rem)/6)]">
+                    <PromoProductCard product={p} pricingPromotions={pricingPromotions} card={c} />
+                  </div>
+                )),
+              )}
             </div>
             <button
               type="button"
@@ -822,9 +824,11 @@ function PromotionBlock({
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 px-3 py-4 sm:grid-cols-3 sm:px-5 lg:grid-cols-6">
-            {products.map((p) => (
-              <PromoProductCard key={p.id} product={p} pricingPromotions={pricingPromotions} />
-            ))}
+            {products.flatMap((p) =>
+              listingCards(p).map((c) => (
+                <PromoProductCard key={`${p.id}-${c.colour ?? ""}`} product={p} pricingPromotions={pricingPromotions} card={c} />
+              )),
+            )}
           </div>
         )
       ) : null}
@@ -835,9 +839,11 @@ function PromotionBlock({
 function PromoProductCard({
   product: p,
   pricingPromotions,
+  card,
 }: {
   product: Awaited<ReturnType<typeof listPublishedProducts>>[number];
   pricingPromotions: ReturnType<typeof toPricingPromotions>;
+  card?: { href: string; imageUrl: string | undefined; name: string };
 }) {
   const cp = cardPricing(
     { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
@@ -845,11 +851,11 @@ function PromoProductCard({
   );
   return (
     <ProductCard
-      href={`/product/${p.slug}`}
+      href={card?.href ?? `/product/${p.slug}`}
       LinkComponent={Link}
-      imageUrl={mainImageUrl(p.product_images)}
+      imageUrl={card ? card.imageUrl : mainImageUrl(p.product_images)}
       vendorName={p.vendors?.store_name}
-      name={p.name}
+      name={card?.name ?? p.name}
       price={cp.price}
       compareAtPrice={cp.compareAtPrice}
       {...cardStats(p)}
@@ -910,9 +916,11 @@ function TopCategorySection({
         </Link>
       </div>
       <HorizontalSlider>
-        {products.map((p) => (
-          <PromoProductCard key={p.id} product={p} pricingPromotions={pricingPromotions} />
-        ))}
+        {products.flatMap((p) =>
+          listingCards(p).map((c) => (
+            <PromoProductCard key={`${p.id}-${c.colour ?? ""}`} product={p} pricingPromotions={pricingPromotions} card={c} />
+          )),
+        )}
       </HorizontalSlider>
     </section>
   );
@@ -964,19 +972,19 @@ function FeaturedProducts({
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {products.map((p) => {
+          {products.flatMap((p) => listingCards(p).map((c) => ({ p, c }))).map(({ p, c }) => {
             const cp = cardPricing(
               { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
               pricingPromotions,
             );
             return (
               <ProductCard
-                key={p.id}
-                href={`/product/${p.slug}`}
+                key={`${p.id}-${c.colour ?? ""}`}
+                href={c.href}
                 LinkComponent={Link}
-                imageUrl={mainImageUrl(p.product_images)}
+                imageUrl={c.imageUrl}
                 vendorName={p.vendors?.store_name}
-                name={p.name}
+                name={c.name}
                 price={cp.price}
                 compareAtPrice={cp.compareAtPrice}
       {...cardStats(p)}

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { listActivePromotions, listPublishedProducts, toPricingPromotions } from "@kmo/shared/api";
 import type { ProductWithMedia } from "@kmo/shared/api";
-import { cardPricing, mainImageUrl } from "@kmo/shared/lib";
+import { cardPricing, listingCards } from "@kmo/shared/lib";
 import type { LandingPage } from "./seo-pages";
 
 /** Read-only client for server-rendered pages (public data only). */
@@ -44,6 +44,7 @@ export const liveCategoryIds = cache(async (): Promise<Map<string, number>> => {
 export interface GridProduct {
   id: string;
   slug: string;
+  href?: string;
   name: string;
   vendorName?: string;
   imageUrl?: string;
@@ -55,17 +56,18 @@ export interface GridProduct {
 async function toGridProducts(products: ProductWithMedia[]): Promise<GridProduct[]> {
   const supabase = serverSupabase();
   const promotions = toPricingPromotions(await listActivePromotions(supabase, 100).catch(() => []));
-  return products.map((p) => {
+  return products.flatMap((p) => listingCards(p).map((card) => ({ p, card }))).map(({ p, card }) => {
     const cp = cardPricing(
       { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
       promotions,
     );
     return {
-      id: p.id,
+      id: card.colour ? `${p.id}-${card.colour}` : p.id,
       slug: p.slug,
-      name: p.name,
+      href: card.href,
+      name: card.name,
       vendorName: p.vendors?.store_name,
-      imageUrl: mainImageUrl(p.product_images),
+      imageUrl: card.imageUrl,
       price: cp.price,
       compareAtPrice: cp.compareAtPrice ?? null,
       badgeText: cp.badgeText ?? null,

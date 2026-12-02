@@ -12,7 +12,7 @@ import {
   promotionProductFilter,
   toPricingPromotions,
 } from "@kmo/shared/api";
-import { cardPricing, cardStats, colourImageUrl, colourInSearch, mainCategories, mainImageUrl } from "@kmo/shared/lib";
+import { cardPricing, cardStats, colourInSearch, listingCards, mainCategories } from "@kmo/shared/lib";
 import { ProductCard, useSaleTag } from "@kmo/shared/ui";
 import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/lib/meta-pixel";
@@ -380,22 +380,23 @@ function SearchPageContent() {
               ? Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="h-64 animate-pulse rounded-lg bg-surface-alt" />
                 ))
-              : products?.map((p) => {
+              : products?.flatMap((p) => {
+                  // "white slipper": show just the white one; otherwise every colour is its own card.
+                  const named = q ? colourInSearch(p.product_variants, q) : null;
+                  return listingCards(p, named).map((c) => ({ p, c }));
+                }).map(({ p, c }) => {
                   const cp = cardPricing(
                     { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
                     pricingPromotions,
                   );
-                  // "white slipper": show the white one and open the product on it.
-                  const colour = q ? colourInSearch(p.product_variants, q) : null;
-                  const colourPhoto = colour ? colourImageUrl(p.product_variants, p.product_images, colour) : undefined;
                   return (
                     <ProductCard
-                      key={p.id}
-                      href={colour ? `/product/${p.slug}?colour=${encodeURIComponent(colour)}` : `/product/${p.slug}`}
+                      key={`${p.id}-${c.colour ?? ""}`}
+                      href={c.href}
                       LinkComponent={Link}
-                      imageUrl={colourPhoto ?? mainImageUrl(p.product_images)}
+                      imageUrl={c.imageUrl}
                       vendorName={p.vendors?.store_name}
-                      name={p.name}
+                      name={c.name}
                       price={cp.price}
                       compareAtPrice={cp.compareAtPrice}
                       {...cardStats(p)}
