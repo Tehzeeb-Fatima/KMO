@@ -220,11 +220,14 @@ function HomeCard({
   product: p,
   pricing,
   colour,
+  short = false,
   className = "",
 }: {
   product: Product;
   pricing: Pricing;
   colour?: string | null;
+  /** fixed photo height, so the Don't Miss This block keeps its banner's height */
+  short?: boolean;
   className?: string;
 }) {
   const c = useCopy();
@@ -247,8 +250,8 @@ function HomeCard({
   return (
     <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
       <Link href={card.href} className="block">
-        <span className="relative block aspect-square overflow-hidden bg-surface-alt">
-          {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 500)} original={card.imageUrl} alt={card.name} /> : null}
+        <span className={`relative block overflow-hidden bg-surface-alt ${short ? "h-[130px] sm:h-[150px] lg:h-[170px]" : "aspect-square"}`}>
+          {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 500)} original={card.imageUrl} alt={card.name} contain={short} /> : null}
         </span>
         <span className="block px-3 pt-2.5">
           <span className="block truncate text-[14px] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
@@ -364,6 +367,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
           {items.map(({ product, colour }, i) => (
             <HomeCard
+              short
               key={`${product.id}-${colour ?? ""}`}
               product={product}
               colour={colour}

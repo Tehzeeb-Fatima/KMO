@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -255,18 +254,6 @@ function SearchPageContent() {
         <aside className="hidden lg:block">{filterPanel}</aside>
 
         <div className="min-w-0">
-          {!/nabat/i.test(q) ? (
-            <div className="relative mb-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/banners/nabat-offer.png" alt="NABAT Herbal Shampoo & Hair Oil - Discount Offer" className="block h-auto w-full rounded-2xl" />
-              <Link
-                href="/search?q=NABAT"
-                aria-label="Order NABAT now"
-                className="absolute rounded-full"
-                style={{ left: "4.5%", bottom: "2.5%", width: "22.2%", height: "11.3%", minWidth: "96px", minHeight: "44px" }}
-              />
-            </div>
-          ) : null}
           {onSale && !activePromo ? (
             <div
               className="mb-5 flex items-center justify-between gap-3 rounded-2xl px-5 py-4 text-white sm:px-7 sm:py-5"
