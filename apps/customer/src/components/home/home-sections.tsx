@@ -226,7 +226,7 @@ function HomeCard({
   product: Product;
   pricing: Pricing;
   colour?: string | null;
-  /** Don't Miss This: fixed height, photo filling the card, details and a button over it */
+  /** Don't Miss This: the whole photo, details and an outlined button under it */
   short?: boolean;
   className?: string;
 }) {
@@ -268,31 +268,29 @@ function HomeCard({
   );
   if (short) {
     const button =
-      "flex min-h-10 w-full items-center justify-center whitespace-nowrap rounded-full bg-accent px-2 text-[13px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.6)] disabled:opacity-60 sm:text-[14px]";
+      "inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-lg border-[1.5px] border-primary bg-white px-3 text-[13.5px] font-bold text-primary hover:bg-primary-tint disabled:opacity-60 sm:px-4";
     return (
-      <div className={`relative h-[260px] min-w-0 overflow-hidden rounded-xl border border-border bg-surface-alt lg:h-[275px] ${className}`}>
-        <Link href={card.href} aria-label={card.name} className="absolute inset-0">
+      <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
+        {/* square box with the whole photo inside: nothing is cut off */}
+        <Link href={card.href} aria-label={card.name} className="block aspect-square bg-white">
           {card.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={cdnImage(card.imageUrl, 500)}
+              src={cdnImage(card.imageUrl, 700)}
               alt={card.name}
               onError={(e) => {
                 if (e.currentTarget.src !== card.imageUrl) e.currentTarget.src = card.imageUrl!;
               }}
-              className="h-full w-full object-cover object-[50%_20%]"
+              className="h-full w-full object-contain"
             />
           ) : null}
         </Link>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-[linear-gradient(180deg,rgba(30,10,45,0)_0%,rgba(30,10,45,0.88)_55%)] px-2.5 pb-2.5 pt-9 text-white">
-          <span className="truncate text-[13.5px] [unicode-bidi:plaintext]">{card.name}</span>
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[15px] font-bold">Rs. {cp.price.toLocaleString()}</span>
-            {cp.compareAtPrice && cp.compareAtPrice > cp.price ? (
-              <s className="text-[12px] text-white/75">Rs. {cp.compareAtPrice.toLocaleString()}</s>
-            ) : null}
-          </span>
-          <div className="pointer-events-auto mt-1">
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
+          <Link href={card.href} className="block">
+            <span className="block truncate text-[14px] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
+            {prices}
+          </Link>
+          <div className="mt-auto pt-2">
             {needsChoice && !outOfStock ? (
               <Link href={card.href} className={button}>
                 {c.options}
@@ -400,7 +398,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
     <section className={SECTION}>
       <h2 className={HEADING}>{c.dontMiss}</h2>
       <p className="mb-4 mt-1 text-[15px] text-muted sm:mb-5">{c.weekly}</p>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-stretch">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] lg:items-stretch">
         <div className="lg:hidden">{/* without a phone version the tall artwork is shown whole */}
           {art(phone, phone && !ownPhone ? "aspect-[4/5]" : "aspect-[3/2]")}</div>
         <div className="hidden flex-col justify-between gap-4 rounded-2xl border border-border-primary bg-primary-tint-2 p-4 lg:flex">
