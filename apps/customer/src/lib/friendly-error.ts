@@ -19,7 +19,7 @@ const RULES: [RegExp, string][] = [
   [/cart is empty/i, "Your cart is empty. Please add a product first."],
   [/address not found/i, "Please choose your delivery address again."],
   [/edge function|non-2xx|invalid json|required|method not allowed|failed to create order|violates|duplicate key|null value|column|relation|syntax/i,
-    "Something went wrong on our side. Please try again, or contact us on WhatsApp."],
+    "Something went wrong on our side. Please try again, or open the Help page."],
 ];
 
 export function friendlyError(err: unknown): string {

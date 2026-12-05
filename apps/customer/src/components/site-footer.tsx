@@ -27,7 +27,7 @@ export function SiteFooter() {
     {
       heading: t.footer.support,
       links: [
-        { href: "/#contact-us", label: t.footer.contactUs },
+        { href: "/help", label: t.footer.help },
         { href: "/track-order", label: t.footer.trackOrder },
         { href: "/shipping-policy", label: t.footer.shippingReturns },
         { href: "/exchange-policy", label: t.footer.exchangePolicy },

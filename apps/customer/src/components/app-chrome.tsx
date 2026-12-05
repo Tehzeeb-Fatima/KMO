@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
-import { WhatsAppButton } from "./whatsapp-button";
 import { ReferralCapture } from "./referral-capture";
 import { LoyaltyStrip } from "./loyalty-strip";
 
@@ -51,7 +50,6 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
-        <WhatsAppButton />
         <ReferralCapture />
       </>
     );
@@ -63,7 +61,6 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
       <LoyaltyStrip />
       <div className="flex min-h-[70vh] flex-1 flex-col">{children}</div>
       <SiteFooter />
-      <WhatsAppButton />
       <ReferralCapture />
     </>
   );

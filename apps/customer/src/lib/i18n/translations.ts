@@ -23,6 +23,7 @@ export const translations = {
       wallet: "Wallet",
     },
     footer: {
+      help: "Help",
       description:
         "A marketplace for one city. Verified Karachi vendors, cash on delivery, and delivery you can plan around.",
       shop: "Shop",
@@ -364,7 +365,7 @@ export const translations = {
       followedStores: "Followed stores",
       followedStoresSub: "Stores you're following",
       addressesSub: "Manage delivery addresses",
-      messagesSub: "Chat with the stores you've contacted",
+      messagesSub: "Messages with the KMO team",
       noOrdersYet: "No orders yet.",
       noAddressesYet: "No addresses saved yet.",
       addAddress: "Add address",
@@ -502,6 +503,7 @@ export const translations = {
       wallet: "والیٹ",
     },
     footer: {
+      help: "مدد",
       description:
         "ایک شہر کے لیے مارکیٹ پلیس۔ تصدیق شدہ کراچی وینڈرز، کیش آن ڈیلیوری، اور ایسی ڈیلیوری جس کی منصوبہ بندی کی جا سکے۔",
       shop: "خریداری",
@@ -842,7 +844,7 @@ export const translations = {
       followedStores: "فالو کیے گئے اسٹورز",
       followedStoresSub: "وہ اسٹورز جنہیں آپ فالو کر رہے ہیں",
       addressesSub: "ڈیلیوری پتے منظم کریں",
-      messagesSub: "جن اسٹورز سے رابطہ کیا ان سے چیٹ کریں",
+      messagesSub: "KMO ٹیم کے ساتھ پیغامات",
       noOrdersYet: "ابھی تک کوئی آرڈر نہیں۔",
       noAddressesYet: "ابھی تک کوئی پتہ محفوظ نہیں۔",
       addAddress: "پتہ شامل کریں",

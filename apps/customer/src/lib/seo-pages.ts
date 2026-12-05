@@ -291,7 +291,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     categorySlugs: ["womens-fashion-handbags-clutches"],
     nameTerms: ["handbag", "purse", "tote", "shoulder bag"],
-    faqs: [{ q: "Can I see the bag size before ordering?", a: "Sizes and details are written on each product page. Message us on WhatsApp if you need more photos." }],
+    faqs: [{ q: "Can I see the bag size before ordering?", a: "Sizes and details are written on each product page. Use the Help page if you need to reach us." }],
   },
   {
     slug: "ladies-shoes-slippers-karachi",
@@ -462,7 +462,7 @@ export const LANDING_PAGES: LandingPage[] = [
     linkFrom: ["kids-fashion", "womens-fashion", "mens-fashion"],
     faqs: [
       { q: "Which winter clothes are available?", a: "Hoodies, sweatshirts, fleece sets, sweaters and jackets, mostly for kids, girls and boys." },
-      { q: "How do I choose the right size?", a: "Each product lists its age or size options. Pick the size on the product page, or message us on WhatsApp if you are unsure." },
+      { q: "How do I choose the right size?", a: "Each product lists its age or size options. Pick the size on the product page, or use the Help page if you are unsure." },
       { q: "Can I pay cash on delivery?", a: "Yes. All orders are cash on delivery." },
       { q: "How long does delivery take?", a: "Most orders arrive in 3 to 5 working days." },
     ],

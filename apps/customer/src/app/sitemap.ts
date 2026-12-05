@@ -10,6 +10,7 @@ const STATIC_PAGES = [
   "/about",
   "/faqs",
   "/contact",
+  "/help",
   "/terms",
   "/privacy",
   "/shipping-policy",

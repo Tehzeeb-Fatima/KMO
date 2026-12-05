@@ -1,13 +1,11 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Headset } from "lucide-react";
 import {
   getCustomerAdminConversation,
   getOrCreateAdminCustomerConversation,
-  listCustomerConversations,
   listMessages,
   sendMessage,
 } from "@kmo/shared/api";
@@ -17,8 +15,6 @@ import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { PageLoader, ListSkeleton } from "@/components/page-loader";
-
-type Active = { id: string; kind: "vendor" | "admin" };
 
 export default function MessagesPage() {
   return (
@@ -34,17 +30,9 @@ function MessagesContent() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  const preselected = searchParams.get("c");
-  const [active, setActive] = useState<Active | null>(preselected ? { id: preselected, kind: "vendor" } : null);
-  const [mobileThreadOpen, setMobileThreadOpen] = useState(!!preselected);
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
 
-  const { data: conversations, isLoading } = useQuery({
-    queryKey: ["customer-conversations", user?.id],
-    queryFn: () => listCustomerConversations(supabase, user!.id),
-    enabled: !!user,
-  });
-  const { data: adminConv } = useQuery({
+  const { data: adminConv, isLoading } = useQuery({
     queryKey: ["customer-admin-conversation", user?.id],
     queryFn: () => getCustomerAdminConversation(supabase, user!.id),
     enabled: !!user,
@@ -52,31 +40,16 @@ function MessagesContent() {
 
   const startAdminChat = useMutation({
     mutationFn: () => getOrCreateAdminCustomerConversation(supabase, user!.id),
-    onSuccess: (conv) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customer-admin-conversation", user?.id] });
-      setActive({ id: conv.id, kind: "admin" });
       setMobileThreadOpen(true);
     },
   });
 
   function openAdminChat() {
-    if (adminConv) {
-      setActive({ id: adminConv.id, kind: "admin" });
-      setMobileThreadOpen(true);
-    } else {
-      startAdminChat.mutate();
-    }
+    if (adminConv) setMobileThreadOpen(true);
+    else startAdminChat.mutate();
   }
-
-  function openConversation(id: string) {
-    setActive({ id, kind: "vendor" });
-    setMobileThreadOpen(true);
-  }
-
-  const effectiveActive: Active | null =
-    active ?? (conversations && conversations.length > 0 ? { id: conversations[0].id, kind: "vendor" } : null);
-  const activeVendorConv =
-    effectiveActive?.kind === "vendor" ? conversations?.find((c) => c.id === effectiveActive.id) : undefined;
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-8 sm:px-6">
@@ -98,7 +71,7 @@ function MessagesContent() {
               type="button"
               onClick={openAdminChat}
               className="flex w-full items-center gap-2.5 border-b border-[#F5F0EE] p-3.5 text-left"
-              style={{ background: effectiveActive?.kind === "admin" ? "var(--color-primary-tint)" : "transparent" }}
+              style={{ background: adminConv ? "var(--color-primary-tint)" : "transparent" }}
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white">
                 <Headset className="h-4 w-4" />
@@ -110,39 +83,14 @@ function MessagesContent() {
                 </p>
               </div>
             </button>
-
-            {!conversations || conversations.length === 0 ? (
-              <p className="p-3.5 text-[13.5px] text-muted">{t.account.noConversationsYet}</p>
-            ) : (
-              conversations.map((c) => {
-                const last = c.messages.at(-1);
-                const isActive = effectiveActive?.kind === "vendor" && effectiveActive.id === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => openConversation(c.id)}
-                    className="flex w-full flex-col gap-1 border-b border-[#F5F0EE] p-3.5 text-left"
-                    style={{ background: isActive ? "var(--color-primary-tint)" : "transparent" }}
-                  >
-                    <span className="text-[15px] font-bold text-ink-dark">{c.vendors?.store_name}</span>
-                    <p className="line-clamp-1 text-[13.5px] text-muted">{last?.body ?? t.account.noMessagesShort}</p>
-                  </button>
-                );
-              })
-            )}
           </div>
-          {effectiveActive ? (
+          {adminConv ? (
             <div className={cn("flex-col sm:flex", mobileThreadOpen ? "flex" : "hidden")}>
-              <Thread
-                conversationId={effectiveActive.id}
-                title={effectiveActive.kind === "admin" ? "KMO Support" : activeVendorConv?.vendors?.store_name}
-                onBack={() => setMobileThreadOpen(false)}
-              />
+              <Thread conversationId={adminConv.id} title="KMO Support" onBack={() => setMobileThreadOpen(false)} />
             </div>
           ) : (
             <div className="hidden items-center justify-center p-8 text-center text-[15.5px] text-muted sm:flex">
-              Select a conversation, or message KMO Support.
+              Message KMO Support.
             </div>
           )}
         </div>

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   followVendor,
-  getOrCreateConversation,
   getVendorBySlug,
   isFollowingVendor,
   listActivePromotions,
@@ -87,38 +86,6 @@ export default function StoreClient() {
       followVendor(supabase, user.id, vendor.id).then(() =>
         queryClient.invalidateQueries({ queryKey: ["is-following-vendor", vendor.id] }),
       );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vendor?.id, user?.id, user?.is_anonymous]);
-
-  const PENDING_CHAT_KEY = "kmo_pending_chat_vendor";
-
-  const chatMutation = useMutation({
-    mutationFn: async () => {
-      if (!vendor || !user) throw new Error("Not ready");
-      return getOrCreateConversation(supabase, user.id, vendor.id);
-    },
-    onSuccess: (conversation) => router.push(`/account/messages?c=${conversation.id}`),
-  });
-
-  function handleChat() {
-    if (!vendor) return;
-    if (!user || user.is_anonymous) {
-      sessionStorage.setItem(PENDING_CHAT_KEY, vendor.id);
-      router.push(`/login?next=${encodeURIComponent(`/store/${params.slug}`)}`);
-      return;
-    }
-    chatMutation.mutate();
-  }
-
-  // Coming back from a login the "Chat" button triggered — open the chat
-  // automatically instead of making the customer click it again.
-  useEffect(() => {
-    if (!vendor || !user || user.is_anonymous) return;
-    const pendingVendorId = sessionStorage.getItem(PENDING_CHAT_KEY);
-    if (pendingVendorId === vendor.id) {
-      sessionStorage.removeItem(PENDING_CHAT_KEY);
-      chatMutation.mutate();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendor?.id, user?.id, user?.is_anonymous]);
@@ -226,14 +193,6 @@ export default function StoreClient() {
                 }
               >
                 {isFollowing ? t.store.followingCheck : t.store.followStore}
-              </button>
-              <button
-                type="button"
-                onClick={handleChat}
-                disabled={chatMutation.isPending}
-                className="flex-1 whitespace-nowrap rounded-lg border border-border px-3 py-[11px] text-[15.5px] font-bold text-primary"
-              >
-                {t.store.chat}
               </button>
             </div>
           </div>
