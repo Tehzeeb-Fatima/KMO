@@ -3,6 +3,7 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { AuthLayout, Button, Input, PasswordInput } from "@kmo/shared/ui";
 import { useAuth } from "@kmo/shared/auth";
 import { mergeCartLines, readCartLines } from "@kmo/shared/api";
@@ -37,12 +38,15 @@ function LoginContent() {
   const next = searchParams.get("next");
   const { user, profile } = useAuth();
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  // sent here by checkout because the guest's email already has an account
+  const existingAccount = searchParams.get("existing") === "1";
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // email/password
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
 
   if (user && !user.is_anonymous) {
@@ -81,6 +85,8 @@ function LoginContent() {
       return;
     }
     if (guestLines.length) await mergeCartLines(supabase, data.user.id, guestLines);
+    // drop anything cached for the guest (cart, addresses)
+    await queryClient.invalidateQueries();
     await redirectAfterSignIn(data.user.id);
   }
 
@@ -101,6 +107,12 @@ function LoginContent() {
       }
     >
       <form onSubmit={handleEmailSubmit} className="flex flex-col gap-4">
+        {existingAccount ? (
+          <p className="rounded-lg bg-accent-tint px-3.5 py-3 text-[14px] font-semibold text-accent">
+            This email already has an account. Sign in to finish your order. If you don&rsquo;t remember your
+            password, use Forgot password.
+          </p>
+        ) : null}
         <Input
           label={t.auth.email}
           type="email"

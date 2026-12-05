@@ -31,6 +31,8 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationTree } from "@/lib/i18n/translations";
 import { fill } from "@/lib/fill";
 
+const ADDRESS_DRAFT_KEY = "kmo-checkout-address";
+
 function paymentOptions(t: TranslationTree): { value: PaymentMethod; label: string; sub: string }[] {
   return [
     { value: "cod", label: t.checkout.cod, sub: t.checkout.codSub },
@@ -81,6 +83,25 @@ function CheckoutContent() {
     enabled: !!user && !isGuest,
   });
   const [email, setEmail] = useState(user?.email ?? "");
+
+  // Bring back an address typed as a guest before being sent to sign in.
+  useEffect(() => {
+    if (isGuest) return;
+    try {
+      const saved = sessionStorage.getItem(ADDRESS_DRAFT_KEY);
+      if (!saved) return;
+      sessionStorage.removeItem(ADDRESS_DRAFT_KEY);
+      const d = JSON.parse(saved);
+      setFullName(d.fullName);
+      setPhone(d.phone);
+      setAddressLine(d.addressLine);
+      setArea(d.area);
+      setAddressCity(d.addressCity);
+      setAddingAddress(true);
+    } catch {
+      /* storage unavailable: the customer types it again */
+    }
+  }, [isGuest]);
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
@@ -155,11 +176,6 @@ function CheckoutContent() {
     queryClient.setQueryData<(typeof created)[]>(["addresses"], (old) => [created, ...(old ?? [])]);
     setSelectedAddressId(created.id);
     setAddingAddress(false);
-    setFullName("");
-    setPhone("");
-    setAddressLine("");
-    setArea("");
-    setAddressCity("");
     return created.id;
   }
 
@@ -198,7 +214,36 @@ function CheckoutContent() {
       const guestParam = isGuest ? "&guest=1" : "";
       router.push(`/order-confirmation?orders=${result.orders.map((o) => o.id).join(",")}${guestParam}`);
     },
-    onError: (err: Error) => setError(friendlyError(err)),
+    onError: (err: Error) => {
+      // The guest's email already has an account: take them to sign in. The
+      // cart is carried over by the login page, the typed address from here.
+      if (isGuest && /error updating user|already (been )?registered/i.test(err.message)) {
+        try {
+          if (fullName || addressLine) {
+            sessionStorage.setItem(
+              ADDRESS_DRAFT_KEY,
+              JSON.stringify({ fullName, phone, addressLine, area, addressCity }),
+            );
+          } else if (selectedAddress) {
+            sessionStorage.setItem(
+              ADDRESS_DRAFT_KEY,
+              JSON.stringify({
+                fullName: selectedAddress.full_name,
+                phone: selectedAddress.phone,
+                addressLine: selectedAddress.address_line,
+                area: selectedAddress.area ?? "",
+                addressCity: selectedAddress.city ?? "",
+              }),
+            );
+          }
+        } catch {
+          /* storage unavailable */
+        }
+        router.push(`/login?next=/checkout&existing=1&email=${encodeURIComponent(email.trim())}`);
+        return;
+      }
+      setError(friendlyError(err));
+    },
   });
 
   const subtotal =
@@ -397,7 +442,14 @@ function CheckoutContent() {
                 })}
                 <button
                   type="button"
-                  onClick={() => setAddingAddress(true)}
+                  onClick={() => {
+                    setFullName("");
+                    setPhone("");
+                    setAddressLine("");
+                    setArea("");
+                    setAddressCity("");
+                    setAddingAddress(true);
+                  }}
                   className="w-fit text-[14px] font-bold text-accent"
                 >
                   + Add a new address
