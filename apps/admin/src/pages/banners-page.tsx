@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createBanner,
+  getPlatformSettings,
+  updatePlatformSettings,
   deleteBanner,
   listAllBanners,
   logAdminAction,
@@ -65,6 +67,47 @@ function MediaUpload({
           }}
         />
       </label>
+    </div>
+  );
+}
+
+/** Hand-picked products for the homepage "Don't Miss This" block. */
+function DealProducts() {
+  const queryClient = useQueryClient();
+  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? (settings?.home_deal_links ?? []).join("\n");
+  const save = useMutation({
+    mutationFn: () =>
+      updatePlatformSettings(supabase, { home_deal_links: value.split(/\s+/).filter((l) => l.includes("/product/")) }),
+    onSuccess: () => {
+      setDraft(null);
+      queryClient.invalidateQueries({ queryKey: ["platform-settings"] });
+    },
+  });
+  return (
+    <div className="flex max-w-[640px] flex-col gap-3 rounded-xl border border-border bg-surface p-[22px_24px]">
+      <p className="text-[15px] font-bold text-ink">Don&apos;t Miss This products</p>
+      <p className="text-xs text-muted">
+        Paste up to 6 product links, one per line, in the order to show. A link copied with a colour shows that colour.
+        Leave empty for an automatic mix that changes every Monday.
+      </p>
+      <textarea
+        rows={7}
+        value={value}
+        disabled={!settings}
+        onChange={(e) => setDraft(e.target.value)}
+        className="rounded-lg border border-border px-3 py-2.5 text-[12.5px] outline-none focus:border-primary-light"
+      />
+      {save.isError ? <p className="text-[12.5px] font-semibold text-danger">{(save.error as Error).message}</p> : null}
+      <button
+        type="button"
+        disabled={draft === null || save.isPending}
+        onClick={() => save.mutate()}
+        className="w-fit rounded-[7px] bg-accent px-5 py-2.5 text-[13px] font-bold text-white disabled:opacity-60"
+      >
+        {save.isPending ? "Saving…" : save.isSuccess && draft === null ? "Saved" : "Save products"}
+      </button>
     </div>
   );
 }
@@ -223,6 +266,8 @@ export function BannersPage() {
           </button>
         </div>
       </div>
+
+      <DealProducts />
 
       <div className="flex max-w-[860px] flex-col gap-3">
         <p className="text-[15px] font-bold text-ink">Banners</p>

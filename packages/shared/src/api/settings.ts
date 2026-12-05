@@ -20,6 +20,7 @@ export async function updatePlatformSettings(
     Pick<
       SettingsRow,
       | "default_commission_rate"
+      | "home_deal_links"
       | "loyalty_spend_tiers"
       | "delivery_zones"
       | "maintenance_mode"

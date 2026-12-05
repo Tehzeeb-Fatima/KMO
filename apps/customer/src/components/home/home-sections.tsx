@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   listPublishedProducts,
+  listProductsBySlugs,
+  getPlatformSettings,
   listShopCategories,
   listShopVendors,
   toPricingPromotions,
@@ -25,6 +27,7 @@ const EN = {
   dontMiss: "Don't Miss This",
   weekly: "Changes weekly",
   shopNow: "Shop now",
+  options: "Choose options",
   discounted: "Discounted items",
   allDiscounted: "View all discounted items",
   vendors: "Featured vendors",
@@ -54,6 +57,7 @@ const UR: typeof EN = {
   dontMiss: "یہ مت چھوڑیں",
   weekly: "ہر ہفتے بدلتا ہے",
   shopNow: "خریداری کریں",
+  options: "آپشن منتخب کریں",
   discounted: "رعایتی اشیاء",
   allDiscounted: "تمام رعایتی اشیاء دیکھیں",
   vendors: "نمایاں وینڈرز",
@@ -113,6 +117,22 @@ export function BrowseCategories() {
     return () => window.removeEventListener("resize", measure);
   }, [list.length]);
 
+  // slides by itself, one tile at a time; waits while the shopper is using the row
+  const paused = useRef(false);
+  useEffect(() => {
+    if (view.pages < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      const el = ref.current;
+      if (!el || paused.current || document.hidden) return;
+      const rtl = document.documentElement.dir === "rtl" ? -1 : 1;
+      const atEnd = Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 4;
+      const step = ((el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 120) + 12;
+      if (atEnd) el.scrollTo({ left: 0, behavior: "smooth" });
+      else el.scrollBy({ left: rtl * step, behavior: "smooth" });
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [view.pages]);
+
   function move(direction: 1 | -1) {
     const el = ref.current;
     if (!el) return;
@@ -136,7 +156,17 @@ export function BrowseCategories() {
           </button>
         </div>
       </div>
-      <div ref={ref} onScroll={measure} className="-me-4 flex snap-x gap-2.5 overflow-x-auto pe-4 [scrollbar-width:none] sm:-me-10 sm:gap-4 sm:pe-10 [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={ref}
+        onScroll={measure}
+        onPointerEnter={() => (paused.current = true)}
+        onPointerLeave={() => (paused.current = false)}
+        onTouchStart={() => (paused.current = true)}
+        onTouchEnd={() => setTimeout(() => (paused.current = false), 4000)}
+        onTouchCancel={() => (paused.current = false)}
+        onFocus={() => (paused.current = true)}
+        onBlur={() => (paused.current = false)}
+        className="-me-4 flex snap-x gap-2.5 overflow-x-auto pe-4 [scrollbar-width:none] sm:-me-10 sm:gap-4 sm:pe-10 [&::-webkit-scrollbar]:hidden">
         {list.map((cat) => (
           <Link key={cat.id} href={`/category/${cat.slug}`} className="w-24 shrink-0 snap-start text-center sm:w-40">
             <span
@@ -180,15 +210,34 @@ export function BrowseCategories() {
 type Product = Awaited<ReturnType<typeof listPublishedProducts>>[number];
 type Pricing = ReturnType<typeof toPricingPromotions>;
 
-function HomeCard({ product: p, pricing, className = "" }: { product: Product; pricing: Pricing; className?: string }) {
-  const card = listingCards(p)[0];
+function HomeCard({
+  product: p,
+  pricing,
+  colour,
+  className = "",
+}: {
+  product: Product;
+  pricing: Pricing;
+  colour?: string | null;
+  className?: string;
+}) {
+  const c = useCopy();
+  const card = listingCards(p, colour)[0];
+  // only this colour's variants when one was picked
+  const matching = card.colour
+    ? p.product_variants.filter((v) => v.option_value === card.colour || v.option_value.split(" / ").includes(card.colour!))
+    : p.product_variants;
+  const pool = matching.length ? matching : p.product_variants;
+  // several sizes: the shopper has to choose, so don't add one for them
+  const needsChoice = !!card.colour && pool.length > 1;
   const cp = cardPricing(
     { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
     pricing,
   );
   const inStock = (q: number | null) => q === null || q > 0;
-  const variant = p.product_variants.find((v) => inStock(v.stock_quantity));
+  const variant = pool.find((v) => inStock(v.stock_quantity));
   const outOfStock = p.product_variants.length ? !variant : !inStock(p.stock_quantity);
+  const price = variant?.price_override ?? p.price;
   return (
     <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
       <Link href={card.href} className="block">
@@ -206,7 +255,13 @@ function HomeCard({ product: p, pricing, className = "" }: { product: Product; p
         </span>
       </Link>
       <div className="mt-auto px-3 pb-2.5 pt-1">
-        <AddToCartButton text productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
+        {needsChoice && !outOfStock ? (
+          <Link href={card.href} className="inline-block min-h-8 text-[13px] font-bold leading-8 text-primary">
+            {c.options}
+          </Link>
+        ) : (
+          <AddToCartButton text productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
+        )}
       </div>
     </div>
   );
@@ -227,6 +282,16 @@ function weeklyPick(products: Product[], count: number): Product[] {
     .slice(0, count);
 }
 
+function parseProductLink(link: string): { slug: string; colour: string | null }[] {
+  try {
+    const url = new URL(link.trim(), "https://karachimartonline.com");
+    const slug = url.pathname.match(/^\/product\/([^/]+)/)?.[1];
+    return slug ? [{ slug: decodeURIComponent(slug), colour: url.searchParams.get("colour") }] : [];
+  } catch {
+    return [];
+  }
+}
+
 export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefined; pricing: Pricing }) {
   const c = useCopy();
   const { locale } = useLanguage();
@@ -237,11 +302,31 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
         (p) => p.product_images.length && (p.stock_quantity === null || p.stock_quantity > 0),
       ),
   });
-  const products = weeklyPick(data ?? [], 6);
-  if (!products.length) return null;
+  // links picked in Admin > Banners come first; without any, a weekly mix
+  const { data: settings, isLoading: settingsLoading } = useQuery({
+    queryKey: ["platform-settings"],
+    queryFn: () => getPlatformSettings(supabase),
+  });
+  const picks = (settings?.home_deal_links ?? []).flatMap(parseProductLink);
+  const slugs = [...new Set(picks.map((x) => x.slug))];
+  const { data: chosen, isLoading: chosenLoading } = useQuery({
+    queryKey: ["home-picked", slugs.join(",")],
+    queryFn: () => listProductsBySlugs(supabase, slugs),
+    enabled: slugs.length > 0,
+  });
+  const picked = picks.flatMap(({ slug, colour }) => {
+    const product = chosen?.find((p) => p.slug === slug);
+    return product ? [{ product, colour }] : [];
+  });
+  if (settingsLoading || chosenLoading) return null;
+  const items: { product: Product; colour: string | null }[] = picked.length
+    ? picked.slice(0, 6)
+    : weeklyPick(data ?? [], 6).map((product) => ({ product, colour: null }));
+  if (!items.length) return null;
   const urdu = locale === "ur";
   const wide = banner ? (urdu && banner.image_url_ur) || banner.image_url : null;
-  const phone = banner ? (urdu && banner.image_url_mobile_ur) || banner.image_url_mobile || wide : null;
+  const ownPhone = banner ? (urdu && banner.image_url_mobile_ur) || banner.image_url_mobile : null;
+  const phone = ownPhone || wide;
   const href = banner?.link_url || "/search";
   const cta = "flex h-[46px] items-center justify-center gap-2 rounded-full bg-[#17692F] text-[15px] font-bold text-white";
 
@@ -249,7 +334,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
     <Link href={href} aria-label={banner?.title ?? c.dontMiss} className={`relative block overflow-hidden rounded-xl bg-[#D3EADA] ${shape}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={cdnImage(src, 1100)} alt={banner?.title ?? ""} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={cdnImage(src, 1100)} alt={banner?.title ?? ""} className="absolute inset-0 h-full w-full object-cover object-left-top" />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center p-4 text-center text-[24px] font-extrabold text-[#17692F]">{c.dontMiss}</span>
       )}
@@ -261,7 +346,8 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
       <h2 className={HEADING}>{c.dontMiss}</h2>
       <p className="mb-4 mt-1 text-[15px] text-muted sm:mb-5">{c.weekly}</p>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-stretch">
-        <div className="lg:hidden">{art(phone, "aspect-[3/2]")}</div>
+        <div className="lg:hidden">{/* without a phone version the tall artwork is shown whole */}
+          {art(phone, phone && !ownPhone ? "aspect-[4/5]" : "aspect-[3/2]")}</div>
         <div className="hidden flex-col justify-between gap-4 rounded-2xl bg-[#E5F3E9] p-4 lg:flex">
           {art(wide, "min-h-[410px] flex-1")}
           <Link href={href} className={cta}>
@@ -269,8 +355,14 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-          {products.map((p, i) => (
-            <HomeCard key={p.id} product={p} pricing={pricing} className={i > 3 ? "max-lg:hidden" : ""} />
+          {items.map(({ product, colour }, i) => (
+            <HomeCard
+              key={`${product.id}-${colour ?? ""}`}
+              product={product}
+              colour={colour}
+              pricing={pricing}
+              className={!picked.length && i > 3 ? "max-lg:hidden" : ""}
+            />
           ))}
         </div>
         <Link href={href} className={`${cta} lg:hidden`}>

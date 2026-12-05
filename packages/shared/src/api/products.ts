@@ -344,6 +344,18 @@ export async function listPublishedProducts(
   return filter?.onSale ? rows.filter((p) => p.compare_at_price !== null && p.compare_at_price > p.price) : rows;
 }
 
+/** Live products for a hand-picked list of slugs, as listing cards. */
+export async function listProductsBySlugs(supabase: Client, slugs: string[]): Promise<ProductWithMedia[]> {
+  if (!slugs.length) return [];
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_CARD_SELECT)
+    .in("slug", slugs)
+    .eq("status", "published");
+  if (error) throw error;
+  return data as unknown as ProductWithMedia[];
+}
+
 export async function getPublishedProductBySlug(
   supabase: Client,
   vendorId: string,

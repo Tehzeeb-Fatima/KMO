@@ -1108,6 +1108,7 @@ export interface Database {
           whatsapp_number: string | null;
           dc_reminder_enabled: boolean;
           founder_delivery_enabled: boolean;
+          home_deal_links: string[];
           founder_delivery_fee: number;
           product_discounts_enabled: boolean;
           sale_tag_text: string | null;
@@ -1145,6 +1146,7 @@ export interface Database {
           whatsapp_number?: string | null;
           dc_reminder_enabled?: boolean;
           founder_delivery_enabled?: boolean;
+          home_deal_links?: string[];
           founder_delivery_fee?: number;
           sale_tag_text?: string | null;
           dc_info_popup_enabled?: boolean;
@@ -1181,6 +1183,7 @@ export interface Database {
           whatsapp_number?: string | null;
           dc_reminder_enabled?: boolean;
           founder_delivery_enabled?: boolean;
+          home_deal_links?: string[];
           founder_delivery_fee?: number;
           sale_tag_text?: string | null;
           dc_info_popup_enabled?: boolean;
