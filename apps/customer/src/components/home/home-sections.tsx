@@ -228,8 +228,8 @@ function HomeCard({
     ? p.product_variants.filter((v) => v.option_value === card.colour || v.option_value.split(" / ").includes(card.colour!))
     : p.product_variants;
   const pool = matching.length ? matching : p.product_variants;
-  // several sizes: the shopper has to choose, so don't add one for them
-  const needsChoice = !!card.colour && pool.length > 1;
+  // colours, designs or sizes to pick from: the shopper chooses on the product page
+  const needsChoice = p.product_variants.length > 1;
   const cp = cardPricing(
     { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
     pricing,
@@ -328,15 +328,15 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
   const ownPhone = banner ? (urdu && banner.image_url_mobile_ur) || banner.image_url_mobile : null;
   const phone = ownPhone || wide;
   const href = banner?.link_url || "/search";
-  const cta = "flex h-[46px] items-center justify-center gap-2 rounded-full bg-[#17692F] text-[15px] font-bold text-white";
+  const cta = "flex h-[46px] items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-bold text-white";
 
   const art = (src: string | null, shape: string) => (
-    <Link href={href} aria-label={banner?.title ?? c.dontMiss} className={`relative block overflow-hidden rounded-xl bg-[#D3EADA] ${shape}`}>
+    <Link href={href} aria-label={banner?.title ?? c.dontMiss} className={`relative block overflow-hidden rounded-xl bg-primary-tint-2 ${shape}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={cdnImage(src, 1100)} alt={banner?.title ?? ""} className="absolute inset-0 h-full w-full object-cover object-left-top" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center p-4 text-center text-[24px] font-extrabold text-[#17692F]">{c.dontMiss}</span>
+        <span className="absolute inset-0 flex items-center justify-center p-4 text-center text-[24px] font-extrabold text-primary">{c.dontMiss}</span>
       )}
     </Link>
   );
@@ -348,7 +348,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-stretch">
         <div className="lg:hidden">{/* without a phone version the tall artwork is shown whole */}
           {art(phone, phone && !ownPhone ? "aspect-[4/5]" : "aspect-[3/2]")}</div>
-        <div className="hidden flex-col justify-between gap-4 rounded-2xl bg-[#E5F3E9] p-4 lg:flex">
+        <div className="hidden flex-col justify-between gap-4 rounded-2xl border border-border-primary bg-primary-tint-2 p-4 lg:flex">
           {art(wide, "min-h-[410px] flex-1")}
           <Link href={href} className={cta}>
             {c.shopNow} <Arrow />
