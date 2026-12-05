@@ -268,7 +268,7 @@ function HomeCard({
   );
   if (short) {
     const button =
-      "inline-flex min-h-8 items-center whitespace-nowrap text-[13.5px] font-bold text-white underline-offset-2 hover:underline disabled:opacity-60";
+      "inline-flex h-[30px] items-center gap-1 whitespace-nowrap rounded-full bg-white px-3 text-[13px] font-extrabold text-primary hover:bg-primary-tint disabled:opacity-60";
     return (
       <div className={`relative h-[260px] min-w-0 overflow-hidden rounded-xl border border-border bg-surface-alt lg:h-[275px] ${className}`}>
         <Link href={card.href} aria-label={card.name} className="absolute inset-0">
@@ -295,7 +295,7 @@ function HomeCard({
           <div className="pointer-events-auto mt-1">
             {needsChoice && !outOfStock ? (
               <Link href={card.href} className={button}>
-                {c.options}
+                {c.options} <Arrow />
               </Link>
             ) : (
               <AddToCartButton className={button} productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
