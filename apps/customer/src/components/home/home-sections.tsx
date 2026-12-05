@@ -10,6 +10,7 @@ import {
   getPlatformSettings,
   listShopCategories,
   listShopVendors,
+  listActiveTestimonials,
   toPricingPromotions,
   type BannerRow,
 } from "@kmo/shared/api";
@@ -48,6 +49,8 @@ const EN = {
   courierTitle: "Delivered across Pakistan.",
   courierText: "Fast, reliable delivery to your door, with Cash on Delivery.",
   courierCta: "Know More",
+  courierCod: "Cash on Delivery",
+  courierAll: "All over Pakistan",
 };
 
 const UR: typeof EN = {
@@ -78,6 +81,8 @@ const UR: typeof EN = {
   courierTitle: "پورے پاکستان میں ڈیلیوری۔",
   courierText: "آپ کے دروازے تک تیز اور قابلِ بھروسہ ڈیلیوری، کیش آن ڈیلیوری کے ساتھ۔",
   courierCta: "مزید جانیں",
+  courierCod: "کیش آن ڈیلیوری",
+  courierAll: "پورے پاکستان میں",
 };
 
 function useCopy() {
@@ -406,58 +411,88 @@ export function DiscountedItems({ pricing }: { pricing: Pricing }) {
 
 export function PromoBoxes() {
   const c = useCopy();
-  const tag = "flex items-start gap-2 font-mono text-[11px] uppercase leading-4 tracking-[0.14em]";
-  const pill = "inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[14.5px] font-extrabold";
+  const box = "relative overflow-hidden rounded-[28px]";
+  const tag = "flex items-start gap-2.5 text-[12px] font-bold uppercase leading-[1.5] tracking-[0.14em]";
+  const dot = "mt-[5px] h-2 w-2 shrink-0 rounded-full bg-[#F7941D]";
+  const pill = "inline-flex min-h-[52px] items-center gap-2.5 self-start whitespace-nowrap rounded-full px-5 text-[15px] font-bold min-[1420px]:px-[26px] min-[1420px]:text-[16px]";
+  const title = "text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]";
   return (
-    <section className={`${SECTION} grid gap-3.5 lg:grid-cols-[2fr_1fr_1fr] lg:gap-4`}>
-      <div className="relative flex min-h-[440px] flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-[linear-gradient(120deg,#4A2266_0%,#7A2C6E_100%)] p-6 text-white lg:min-h-[380px] lg:p-9">
-        <div className="max-w-[300px]">
-          <p className="font-mono text-[11px] tracking-[0.16em] text-[#FFD9C7]">{c.clayTag}</p>
-          <h2 className="mt-3.5 text-[30px] font-extrabold leading-[1.18] tracking-[-0.02em] lg:text-[34px]">{c.clayTitle}</h2>
-          <p className="mt-3.5 max-w-[280px] text-[14px] leading-[21px] text-[#F1E6F6]">{c.clayText}</p>
-        </div>
-        <div className="w-[150px] self-center rounded-[10px] bg-white px-1.5 pt-1.5 shadow-[0_10px_22px_rgba(20,5,40,0.35)] [transform:rotate(5deg)] lg:absolute lg:bottom-9 lg:end-10 lg:w-[170px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/mitti.jpg" alt="" className="h-[130px] w-full rounded object-cover lg:h-[170px]" />
-          <p className="flex h-12 items-center justify-center text-[14px] font-bold text-primary">{c.clayCard}</p>
-        </div>
-        <Link href="/store/hamari-mitti-pakistan-28fdff8b" className={`${pill} bg-white text-primary lg:self-start`}>
-          {c.clayCta} <Arrow />
-        </Link>
-      </div>
-      <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl border border-border bg-white bg-cover bg-center p-6 lg:min-h-[380px]" style={{ backgroundImage: "linear-gradient(180deg,#fff 0%,rgba(255,255,255,.96) 38%,rgba(255,255,255,.5) 72%,rgba(255,255,255,.12) 100%), url(/home/shoes-bags.jpg)" }}>
-        <div>
-          <p className={`${tag} text-[#B4472A]`}>
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#B4472A]" />
-            <span>
-              {c.bagsTag}
-              <br />
-              <b>{c.bagsName}</b>
-            </span>
+    <section className={`${SECTION} grid gap-4 lg:grid-cols-2 lg:gap-5 xl:grid-cols-[2fr_1fr_1fr]`}>
+      <div className={`${box} flex flex-col gap-4 bg-[linear-gradient(135deg,#4A2266_0%,#7B3FB5_100%)] px-6 pb-9 pt-7 text-white lg:col-span-2 lg:min-h-[480px] lg:p-12 xl:col-span-1 xl:p-9 min-[1420px]:p-12`}>
+        <span className="absolute -bottom-[60px] -end-20 h-[280px] w-[280px] rounded-full bg-[#F7941D] lg:-bottom-[90px] lg:-end-[70px] lg:h-[340px] lg:w-[340px]" />
+        <span className="absolute end-[250px] top-9 hidden h-[90px] w-[90px] rounded-full bg-white/15 lg:block" />
+        <div className="relative flex flex-1 flex-col gap-4 lg:max-w-[52%] xl:max-w-[calc(100%-230px)] min-[1420px]:max-w-[54%]">
+          <p className={`${tag} text-[#FFD9A8]`}>
+            <span className={dot} />
+            {c.clayTag}
           </p>
-          <h3 className="mt-3.5 text-[22px] font-extrabold leading-[1.2] text-[#2A1838]">{c.bagsTitle}</h3>
-          <p className="mt-2.5 text-[14px] leading-[21px] text-[#5E5368]">{c.bagsText}</p>
+          <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em] lg:text-[46px] xl:text-[34px] min-[1420px]:text-[46px]">{c.clayTitle}</h2>
+          <p className="max-w-[340px] text-[16px] leading-[1.55] text-[#EBDDF7] xl:text-[17px]">{c.clayText}</p>
+          <Link href="/store/hamari-mitti-pakistan-28fdff8b" className={`${pill} bg-white text-primary lg:mt-auto`}>
+            {c.clayCta} <Arrow />
+          </Link>
         </div>
-        <Link href="/search?q=bag" className={`${pill} self-start bg-primary text-white`}>
+        <div className="relative mt-3 w-[250px] self-center rounded-[14px] bg-white p-2.5 pb-11 shadow-[0_24px_48px_rgba(20,5,40,0.35)] [transform:rotate(-3deg)] lg:absolute lg:end-14 lg:top-1/2 lg:mt-0 lg:w-[300px] lg:-translate-y-1/2 lg:p-3 lg:pb-[52px] lg:[transform:rotate(4deg)] xl:end-5 xl:w-[210px] min-[1420px]:end-12 min-[1420px]:w-[290px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/home/mitti.jpg" alt="" loading="lazy" className="h-[230px] w-full rounded-md object-cover lg:h-[340px] xl:h-[260px] min-[1420px]:h-[340px]" />
+          <p className="absolute inset-x-0 bottom-3 text-center text-[17px] font-bold text-primary lg:bottom-[15px] lg:text-[19px]">{c.clayCard}</p>
+        </div>
+      </div>
+
+      <div className={`${box} flex min-h-[460px] flex-col gap-3 bg-[#F8DCC6] px-6 py-7 lg:min-h-[480px] lg:p-6 xl:p-8`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/home/shoes-bags.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_80%]" />
+        <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(253,236,222,.97)_0%,rgba(253,236,222,.9)_30%,rgba(253,236,222,0)_62%)]" />
+        <p className={`relative ${tag} text-[#B24F0A]`}>
+          <span className={dot} />
+          <span>
+            {c.bagsTag}
+            <br />
+            {c.bagsName}
+          </span>
+        </p>
+        <h3 className={`relative ${title} text-primary`}>{c.bagsTitle}</h3>
+        <p className="relative text-[16px] leading-[1.5] text-[#5a3d52]">{c.bagsText}</p>
+        <Link href="/search?q=bag" className={`relative mt-auto ${pill} bg-primary text-white shadow-[0_10px_24px_rgba(74,34,102,0.35)]`}>
           {c.bagsCta} <Arrow />
         </Link>
       </div>
-      <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl bg-[linear-gradient(150deg,#0A3A8C_0%,#1F6FD6_100%)] p-6 text-white lg:min-h-[380px]">
-        <span className="absolute -right-[70px] -top-[70px] h-[220px] w-[220px] rounded-full bg-white/10" />
-        <span className="absolute -left-[60px] bottom-[90px] h-40 w-40 rounded-full bg-white/[0.07]" />
-        <div className="relative">
-          <p className={`${tag} text-[#CFE2FF]`}>
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#CFE2FF]" />
-            <span>
-              {c.courierTag}
-              <br />
-              <b>{c.courierName}</b>
+
+      <div className={`${box} flex min-h-[560px] flex-col gap-3 bg-[#0B3D91] px-6 py-7 text-white lg:min-h-[480px] lg:p-6 xl:p-8`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/home/courier.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_70%]" />
+        <span className="absolute inset-0 bg-[linear-gradient(180deg,#0B3D91_0%,rgba(11,61,145,.94)_36%,rgba(18,86,190,.35)_72%,rgba(18,86,190,.1)_100%)]" />
+        <div className="relative mb-1.5 flex items-center">
+          {[
+            ["/home/kmo-logo.png", "Karachi Mart Online"],
+            ["/home/cfs-logo.png", "Courier Fast Service"],
+          ].map(([src, alt], i) => (
+            <span key={src} className="contents">
+              {i ? (
+                <span className="relative z-10 -mx-2 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#F7941D] text-[20px] font-extrabold text-[#1F1F1F] ring-4 ring-white/35">×</span>
+              ) : null}
+              <span className="flex h-[68px] w-[100px] min-w-0 items-center justify-center rounded-2xl bg-white p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={alt} loading="lazy" className="max-h-full max-w-full object-contain" />
+              </span>
             </span>
-          </p>
-          <h3 className="mt-3.5 text-[22px] font-extrabold leading-[1.2]">{c.courierTitle}</h3>
-          <p className="mt-2.5 text-[14px] leading-[21px] text-[#E3EEFF]">{c.courierText}</p>
+          ))}
         </div>
-        <Link href="/shipping-policy" className={`${pill} relative self-start bg-white text-[#0A3A8C]`}>
+        <p className={`relative ${tag} text-[#BFD8FF]`}>
+          <span className={dot} />
+          <span>
+            {c.courierTag}
+            <br />
+            {c.courierName}
+          </span>
+        </p>
+        <h3 className={`relative ${title}`}>{c.courierTitle}</h3>
+        <p className="relative text-[16px] leading-[1.5] text-[#E3EEFF]">{c.courierText}</p>
+        <div className="relative flex flex-wrap gap-2 text-[13px] font-bold">
+          <span className="rounded-full bg-[#F7941D] px-3.5 py-2 text-[#1F1F1F]">{c.courierCod}</span>
+          <span className="rounded-full bg-white/20 px-3.5 py-2">{c.courierAll}</span>
+        </div>
+        <Link href="/shipping-policy" className={`relative mt-auto ${pill} bg-white text-[#0B3D91]`}>
           {c.courierCta} <Arrow />
         </Link>
       </div>
@@ -495,8 +530,8 @@ export function FeaturedVendors() {
   return (
     <section id="featured-vendors" className={`${SECTION} pb-10 sm:pb-14`}>
       <h2 className={`${HEADING} mb-4 sm:mb-5`}>{c.vendors}</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        {featuredFirst(vendors).slice(0, 9).map((v) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {featuredFirst(vendors).slice(0, 12).map((v) => (
           <Link key={v.id} href={`/store/${v.slug}`} className="min-w-0 overflow-hidden rounded-xl border border-border bg-white transition-shadow hover:shadow-[0_14px_28px_-12px_rgba(74,34,102,0.45)]">
             <span className="block h-[90px] bg-surface-alt bg-cover bg-center sm:h-[110px]" style={{ backgroundImage: `url(${cdnImage(v.cover_url, 800) ?? DEFAULT_VENDOR_BANNER})` }} />
             <span className="block px-3 py-3.5 sm:px-4">
@@ -515,6 +550,38 @@ export function FeaturedVendors() {
         <Link href="/vendors" className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-extrabold text-white shadow-[0_8px_20px_rgba(196,85,47,0.32)] sm:w-[480px] sm:text-[17px]">
           {c.allVendors} <Arrow />
         </Link>
+      </div>
+    </section>
+  );
+}
+
+/** Shown once an admin switches testimonials on and adds at least one. */
+export function Testimonials() {
+  const { t } = useLanguage();
+  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
+  const enabled = settings?.show_testimonials === true;
+  const { data } = useQuery({ queryKey: ["active-testimonials"], queryFn: () => listActiveTestimonials(supabase), enabled });
+  if (!enabled || !data?.length) return null;
+  return (
+    <section className="bg-accent-tint px-4 py-10 sm:px-10">
+      <h2 className={HEADING}>{t.home.whatKarachiSaying}</h2>
+      <p className="mb-5 mt-1 text-[15px] text-muted">{t.home.realFeedback}</p>
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {data.map((item) => (
+          <figure key={item.id} className="m-0 flex flex-col gap-3.5 rounded-xl border border-[#F2DDD3] bg-surface p-6">
+            <span aria-hidden="true" className="font-serif text-[28px] font-extrabold leading-none text-accent">
+              &ldquo;
+            </span>
+            <blockquote className="m-0 flex-1 text-[15.5px] leading-[1.65] text-ink-dark [unicode-bidi:plaintext]">{item.quote}</blockquote>
+            <figcaption className="flex items-center gap-2.5 border-t border-[#F2DDD3] pt-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-white">{item.name.charAt(0)}</span>
+              <span>
+                <span className="block text-[15.5px] font-bold text-ink-dark">{item.name}</span>
+                {item.area ? <span className="block text-[13px] text-danger">{item.area}</span> : null}
+              </span>
+            </figcaption>
+          </figure>
+        ))}
       </div>
     </section>
   );

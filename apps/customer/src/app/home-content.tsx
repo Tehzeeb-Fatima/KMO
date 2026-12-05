@@ -7,7 +7,7 @@ import { listActiveBanners, listActivePromotions, toPricingPromotions, type Bann
 import { cdnImage } from "@kmo/shared/lib";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { BrowseCategories, DiscountedItems, DontMissThis, FeaturedVendors, PromoBoxes } from "@/components/home/home-sections";
+import { BrowseCategories, DiscountedItems, DontMissThis, FeaturedVendors, PromoBoxes, Testimonials } from "@/components/home/home-sections";
 
 export function HomeContent() {
   const { t } = useLanguage();
@@ -28,6 +28,7 @@ export function HomeContent() {
       <DiscountedItems pricing={pricing} />
       <PromoBoxes />
       <FeaturedVendors />
+      <Testimonials />
     </main>
   );
 }
