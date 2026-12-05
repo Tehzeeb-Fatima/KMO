@@ -370,7 +370,8 @@ function OrderDetail({
             </div>
           ) : null}
 
-          {nextStatus && order.status !== "cancelled" ? (
+          {/* super admin uses the status list below instead */}
+          {superAdmin === false && nextStatus && order.status !== "cancelled" ? (
             <button
               type="button"
               onClick={() => mutation.mutate({ status: nextStatus })}
