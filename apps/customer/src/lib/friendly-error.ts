@@ -1,6 +1,8 @@
 /** Turns technical errors (Supabase auth, edge functions, network) into a
  * message a shopper can act on. Messages we wrote for shoppers pass through. */
 const RULES: [RegExp, string][] = [
+  [/error updating user/i,
+    "We couldn't use this email. If you already have an account with it, please sign in, or try a different email."],
   [/failed to fetch|network|load failed|fetch failed/i, "No internet connection. Please check your internet and try again."],
   [/invalid login credentials/i, "Email or password is incorrect. Please try again, or use Forgot password."],
   [/email not confirmed/i, "Please confirm your email first. Check your inbox (and Spam folder) for our email."],
