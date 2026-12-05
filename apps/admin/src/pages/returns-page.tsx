@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listAllReturns, updateReturnStatus } from "@kmo/shared/api";
+import { getReturnPhotoUrls, listAllReturns, updateReturnStatus } from "@kmo/shared/api";
 import type { ReturnStatus } from "@kmo/shared/types";
 import { StatusBadge, type StatusBadgeVariant } from "@kmo/shared/ui";
 import { supabase } from "../lib/supabase";
@@ -11,6 +11,25 @@ const STATUS_META: Record<ReturnStatus, { label: string; variant: StatusBadgeVar
   processing: { label: "Processing", variant: "info" },
   resolved: { label: "Resolved", variant: "success" },
 };
+
+function ReturnPhotos({ paths }: { paths: string[] }) {
+  const { data: urls } = useQuery({
+    queryKey: ["return-photos", ...paths],
+    queryFn: () => getReturnPhotoUrls(supabase, paths),
+    enabled: paths.length > 0,
+    staleTime: 30 * 60 * 1000,
+  });
+  if (!urls?.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {urls.map((url) => (
+        <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+          <img src={url} alt="Return photo" className="h-24 w-24 rounded-lg border border-border object-cover" />
+        </a>
+      ))}
+    </div>
+  );
+}
 
 export function ReturnsPage() {
   const queryClient = useQueryClient();
@@ -48,6 +67,7 @@ export function ReturnsPage() {
               <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
             </div>
             <p className="mt-1 text-[12.5px] text-ink-dark">{r.reason}</p>
+            <ReturnPhotos paths={r.photos ?? []} />
             {r.status === "requested" ? (
               <div className="mt-3 flex gap-2">
                 <button

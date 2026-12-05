@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createReturnRequest, listMyOrders, type OrderWithItems } from "@kmo/shared/api";
 import { StatusBadge } from "@kmo/shared/ui";
@@ -10,6 +10,9 @@ import { RequireAuth } from "@/components/require-auth";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ListSkeleton } from "@/components/page-loader";
+import { CameraCapture } from "@/components/camera-capture";
+
+const MAX_RETURN_PHOTOS = 4;
 
 export default function OrdersPage() {
   return (
@@ -68,6 +71,17 @@ function OrderCard({ order }: { order: OrderWithItems }) {
   const queryClient = useQueryClient();
   const [returningItemId, setReturningItemId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [photos, setPhotos] = useState<{ blob: Blob; url: string }[]>([]);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  // free the preview links when the card goes away
+  useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function resetReturnForm() {
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
+    setPhotos([]);
+    setReason("");
+    setReturningItemId(null);
+  }
 
   const meta = ORDER_STATUS_META[order.status];
   const stepIndex = ORDER_STATUS_FLOW.indexOf(order.status);
@@ -81,11 +95,11 @@ function OrderCard({ order }: { order: OrderWithItems }) {
         orderItemId,
         customerId: user!.id,
         reason,
+        photos: photos.map((p) => p.blob),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-orders"] });
-      setReturningItemId(null);
-      setReason("");
+      resetReturnForm();
     },
   });
 
@@ -144,7 +158,11 @@ function OrderCard({ order }: { order: OrderWithItems }) {
               {canReturn ? (
                 <button
                   type="button"
-                  onClick={() => setReturningItemId(item.id)}
+                  onClick={() => {
+                    resetReturnForm();
+                    returnMutation.reset();
+                    setReturningItemId(item.id);
+                  }}
                   className="text-[13.5px] font-bold text-accent"
                 >
                   {t.account.returnAction}
@@ -164,10 +182,53 @@ function OrderCard({ order }: { order: OrderWithItems }) {
             rows={2}
             className="rounded-lg border border-border px-3 py-2 text-[15px] outline-none focus:border-primary-light"
           />
+          <p className="text-[13.5px] font-semibold text-ink-dark">
+            {t.account.returnPhotos} <span className="text-danger">*</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {photos.map((photo, i) => (
+              <div key={photo.url} className="relative">
+                <img src={photo.url} alt="" className="h-20 w-20 rounded-lg border border-border object-cover" />
+                <button
+                  type="button"
+                  aria-label={t.account.remove}
+                  onClick={() => {
+                    URL.revokeObjectURL(photo.url);
+                    setPhotos((list) => list.filter((_, n) => n !== i));
+                  }}
+                  className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[14px] text-white"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            {photos.length < MAX_RETURN_PHOTOS ? (
+              <button
+                type="button"
+                onClick={() => setCameraOpen(true)}
+                className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-accent text-[12.5px] font-bold text-accent"
+              >
+                <span aria-hidden="true" className="text-[22px] leading-none">+</span>
+                {t.account.takePhoto}
+              </button>
+            ) : null}
+          </div>
+          {cameraOpen ? (
+            <CameraCapture
+              onClose={() => setCameraOpen(false)}
+              onCapture={(blob) => {
+                setPhotos((list) => [...list, { blob, url: URL.createObjectURL(blob) }]);
+                setCameraOpen(false);
+              }}
+            />
+          ) : null}
+          {returnMutation.isError ? (
+            <p className="text-[13.5px] text-danger">{(returnMutation.error as Error).message}</p>
+          ) : null}
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={!reason.trim() || returnMutation.isPending}
+              disabled={!reason.trim() || !photos.length || returnMutation.isPending}
               onClick={() => returnMutation.mutate(returningItemId)}
               className="rounded-lg bg-accent px-4 py-2 text-[13.5px] font-bold text-white disabled:opacity-60"
             >
@@ -175,7 +236,7 @@ function OrderCard({ order }: { order: OrderWithItems }) {
             </button>
             <button
               type="button"
-              onClick={() => setReturningItemId(null)}
+              onClick={resetReturnForm}
               className="text-[13.5px] font-bold text-primary"
             >
               {t.account.cancel}

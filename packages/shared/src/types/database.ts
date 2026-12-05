@@ -1411,6 +1411,7 @@ export interface Database {
           order_item_id: string | null;
           customer_id: string;
           reason: string;
+          photos: string[];
           status: ReturnStatus;
           admin_notes: string | null;
           created_at: string;
@@ -1421,6 +1422,7 @@ export interface Database {
           order_item_id?: string | null;
           customer_id: string;
           reason: string;
+          photos?: string[];
           status?: ReturnStatus;
           admin_notes?: string | null;
           created_at?: string;
@@ -1431,6 +1433,7 @@ export interface Database {
           order_item_id?: string | null;
           customer_id?: string;
           reason?: string;
+          photos?: string[];
           status?: ReturnStatus;
           admin_notes?: string | null;
           created_at?: string;
