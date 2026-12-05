@@ -2,13 +2,15 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getMyVendor,
+  getReturnPhotoUrls,
+  RETURN_STATUS_LABEL,
   listVendorOrders,
   notifyAdmins,
   requestCourierBooking,
   updateOrderStatus,
 } from "@kmo/shared/api";
 import type { OrderStatus } from "@kmo/shared/types";
-import { StatusBadge } from "@kmo/shared/ui";
+import { ReturnDetails, StatusBadge } from "@kmo/shared/ui";
 import { ORDER_STATUS_META, ORDER_STATUS_FLOW } from "@kmo/shared/lib";
 import { supabase } from "../lib/supabase";
 
@@ -205,7 +207,9 @@ function OrdersList({ vendorId, onOpen }: { vendorId: string; onOpen: (id: strin
                     Rs. {o.total.toLocaleString()}
                   </span>
                   <span className="flex justify-center">
-                    <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+                    <StatusBadge variant={o.returns?.[0] ? "warning" : meta.variant}>
+                      {o.returns?.[0] ? RETURN_STATUS_LABEL[o.returns[0].status] : meta.label}
+                    </StatusBadge>
                   </span>
                   <span className="flex justify-center">
                     <StatusBadge variant={courierMeta.variant}>{courierMeta.label}</StatusBadge>
@@ -275,6 +279,9 @@ function OrderDetail({
             <div className="flex items-center gap-3">
               <h1 className="text-lg font-bold text-ink">Order #{order.order_number}</h1>
               <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+              {order.returns?.[0] ? (
+                <StatusBadge variant="warning">{RETURN_STATUS_LABEL[order.returns[0].status]}</StatusBadge>
+              ) : null}
             </div>
             <p className="mt-1 text-[12.5px] text-muted">
               Placed {new Date(order.created_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}{" "}
@@ -298,6 +305,21 @@ function OrderDetail({
               ))}
             </div>
           </div>
+
+          {order.returns?.map((r) => {
+            const item = order.order_items.find((i) => i.id === r.order_item_id);
+            return (
+              <ReturnDetails
+                key={r.id}
+                request={r}
+                statusLabel={RETURN_STATUS_LABEL[r.status]}
+                itemName={item ? `${item.product_name}${item.variant_label ? ` (${item.variant_label})` : ""}` : undefined}
+                loadPhotos={(paths) => getReturnPhotoUrls(supabase, paths)}
+              >
+                <p className="mt-3 text-[12.5px] text-muted">The KMO team will review this return and contact you.</p>
+              </ReturnDetails>
+            );
+          })}
         </div>
 
         <div className="flex flex-col gap-4">

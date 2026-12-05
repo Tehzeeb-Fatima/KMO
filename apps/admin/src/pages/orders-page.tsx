@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RETURN_STATUS_LABEL,
+import { RETURN_STATUS_LABEL, getReturnPhotoUrls, updateReturnStatus,
   getProductsByIds,
   listAllOrders,
   listDeletedOrders,
@@ -11,8 +11,8 @@ import { RETURN_STATUS_LABEL,
   updateOrderStatus,
   type AdminOrderRow,
 } from "@kmo/shared/api";
-import type { OrderStatus } from "@kmo/shared/types";
-import { ConfirmDialog, StatusBadge } from "@kmo/shared/ui";
+import type { OrderStatus, ReturnStatus } from "@kmo/shared/types";
+import { ConfirmDialog, ReturnDetails, StatusBadge } from "@kmo/shared/ui";
 import { ORDER_STATUS_META, ORDER_STATUS_FLOW } from "@kmo/shared/lib";
 import { useAuth } from "@kmo/shared/auth";
 import { supabase } from "../lib/supabase";
@@ -259,6 +259,14 @@ function OrderDetail({
   const meta = ORDER_STATUS_META[order.status];
   const nextStatus = nextInFlow(order.status);
 
+  const returnMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: ReturnStatus }) => updateReturnStatus(supabase, id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
+    },
+  });
+
   return (
     <div>
       <button type="button" onClick={onBack} className="mb-4 text-[12.5px] font-bold text-accent">
@@ -318,6 +326,49 @@ function OrderDetail({
               })}
             </div>
           </div>
+
+          {order.returns?.map((r) => {
+            const item = order.order_items.find((i) => i.id === r.order_item_id);
+            return (
+              <ReturnDetails
+                key={r.id}
+                request={r}
+                statusLabel={RETURN_STATUS_LABEL[r.status]}
+                itemName={item ? `${item.product_name}${item.variant_label ? ` (${item.variant_label})` : ""}` : undefined}
+                loadPhotos={(paths) => getReturnPhotoUrls(supabase, paths)}
+              >
+                {r.status === "requested" ? (
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={returnMutation.isPending}
+                      onClick={() => returnMutation.mutate({ id: r.id, status: "approved" })}
+                      className="rounded-md bg-primary px-3 py-2 text-[12px] font-bold text-white disabled:opacity-60"
+                    >
+                      Approve return
+                    </button>
+                    <button
+                      type="button"
+                      disabled={returnMutation.isPending}
+                      onClick={() => returnMutation.mutate({ id: r.id, status: "rejected" })}
+                      className="rounded-md border border-border bg-white px-3 py-2 text-[12px] font-bold text-danger disabled:opacity-60"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                ) : r.status === "approved" || r.status === "processing" ? (
+                  <button
+                    type="button"
+                    disabled={returnMutation.isPending}
+                    onClick={() => returnMutation.mutate({ id: r.id, status: "resolved" })}
+                    className="mt-3 rounded-md bg-primary px-3 py-2 text-[12px] font-bold text-white disabled:opacity-60"
+                  >
+                    Mark resolved
+                  </button>
+                ) : null}
+              </ReturnDetails>
+            );
+          })}
         </div>
 
         <div className="flex flex-col gap-4">
@@ -341,6 +392,24 @@ function OrderDetail({
               <p className="text-[13px] text-muted">{order.profiles?.full_name ?? "Customer"}</p>
             )}
           </div>
+
+          {superAdmin ? (
+            <div className="rounded-xl border border-border bg-surface p-5">
+              <p className="mb-2 font-mono text-xs font-bold uppercase tracking-[0.06em] text-muted-table">
+                Vendor
+              </p>
+              <div className="flex flex-col gap-1 text-[13px] text-ink-dark">
+                <p className="font-bold">{order.vendors?.store_name}</p>
+                {order.vendors?.phone ? (
+                  <a href={`tel:${order.vendors.phone}`} className="w-fit font-semibold text-primary">
+                    {order.vendors.phone}
+                  </a>
+                ) : (
+                  <p className="text-muted">No phone number saved</p>
+                )}
+              </div>
+            </div>
+          ) : null}
 
           <div className="rounded-xl border border-border bg-surface p-5">
             <p className="mb-2 font-mono text-xs font-bold uppercase tracking-[0.06em] text-muted-table">

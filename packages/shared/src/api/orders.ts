@@ -6,6 +6,15 @@ type Client = SupabaseClient<Database>;
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 type OrderItemRow = Database["public"]["Tables"]["order_items"]["Row"];
 
+export interface OrderReturn {
+  id: string;
+  order_item_id: string | null;
+  status: ReturnStatus;
+  reason: string;
+  photos: string[];
+  created_at: string;
+}
+
 /** What the customer and the team see once a return has been asked for. */
 export const RETURN_STATUS_LABEL: Record<string, string> = {
   requested: "Return requested",
@@ -16,7 +25,7 @@ export const RETURN_STATUS_LABEL: Record<string, string> = {
 };
 
 export interface OrderWithItems extends OrderRow {
-  returns?: { order_item_id: string | null; status: ReturnStatus }[];
+  returns?: OrderReturn[];
   order_items: OrderItemRow[];
   vendors: { store_name: string } | null;
 }
@@ -55,7 +64,7 @@ export async function placeOrder(
   return data as PlaceOrderResult;
 }
 
-const ORDER_WITH_ITEMS_SELECT = "*, order_items(*), vendors(store_name), returns(order_item_id, status)";
+const ORDER_WITH_ITEMS_SELECT = "*, order_items(*), vendors(store_name), returns(id, order_item_id, status, reason, photos, created_at)";
 
 export async function listMyOrders(supabase: Client): Promise<OrderWithItems[]> {
   const { data, error } = await supabase
@@ -103,7 +112,7 @@ export async function listVendorOrders(
 ): Promise<VendorOrderRow[]> {
   let query = supabase
     .from("orders")
-    .select("*, order_items(*), vendors(store_name), profiles(full_name)")
+    .select("*, order_items(*), vendors(store_name), profiles(full_name), returns(id, order_item_id, status, reason, photos, created_at)")
     .eq("vendor_id", vendorId)
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
@@ -113,9 +122,9 @@ export async function listVendorOrders(
 }
 
 export interface AdminOrderRow extends OrderRow {
-  returns?: { order_item_id: string | null; status: ReturnStatus }[];
+  returns?: OrderReturn[];
   order_items: OrderItemRow[];
-  vendors: { store_name: string; owner_id: string } | null;
+  vendors: { store_name: string; owner_id: string; phone: string | null } | null;
   profiles: { full_name: string | null } | null;
 }
 
@@ -123,7 +132,7 @@ export interface AdminOrderRow extends OrderRow {
 export async function listAllOrders(supabase: Client): Promise<AdminOrderRow[]> {
   const { data, error } = await supabase
     .from("orders")
-    .select("*, order_items(*), vendors(store_name, owner_id), profiles(full_name), returns(order_item_id, status)")
+    .select("*, order_items(*), vendors(store_name, owner_id, phone), profiles(full_name), returns(id, order_item_id, status, reason, photos, created_at)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data as unknown as AdminOrderRow[];
