@@ -9,6 +9,7 @@ import {
   listProductsBySlugs,
   getPlatformSettings,
   listShopCategories,
+  listCategories,
   listShopVendors,
   listActiveTestimonials,
   toPricingPromotions,
@@ -246,7 +247,7 @@ function HomeCard({
   return (
     <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
       <Link href={card.href} className="block">
-        <span className="relative block h-[130px] overflow-hidden bg-surface-alt sm:h-[150px] lg:h-[170px]">
+        <span className="relative block aspect-square overflow-hidden bg-surface-alt">
           {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 500)} original={card.imageUrl} alt={card.name} /> : null}
         </span>
         <span className="block px-3 pt-2.5">
@@ -319,14 +320,15 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
     queryFn: () => listProductsBySlugs(supabase, slugs),
     enabled: slugs.length > 0,
   });
+  const openShops = useOpenShops();
   const picked = picks.flatMap(({ slug, colour }) => {
-    const product = chosen?.find((p) => p.slug === slug);
+    const product = chosen?.find((p) => p.slug === slug && openShops?.has(p.vendor_id));
     return product ? [{ product, colour }] : [];
   });
-  if (settingsLoading || chosenLoading) return null;
+  if (settingsLoading || chosenLoading || !openShops) return null;
   const items: { product: Product; colour: string | null }[] = picked.length
     ? picked.slice(0, 6)
-    : weeklyPick(data ?? [], 6).map((product) => ({ product, colour: null }));
+    : weeklyPick((data ?? []).filter((p) => openShops.has(p.vendor_id)), 6).map((product) => ({ product, colour: null }));
   if (!items.length) return null;
   const urdu = locale === "ur";
   const wide = banner ? (urdu && banner.image_url_ur) || banner.image_url : null;
@@ -378,26 +380,56 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
   );
 }
 
+/** Ids of the shops open to shoppers. Signed-in admins can read suspended
+ *  shops' products too, so the homepage filters on this itself. */
+function useOpenShops() {
+  const { data } = useQuery({ queryKey: ["featured-vendors"], queryFn: () => listShopVendors(supabase) });
+  return data ? new Set(data.map((v) => v.id)) : null;
+}
+
+/** A random order that takes one product from each main category in turn. */
+function mixByCategory(products: Product[], topOf: (id: string | null) => string, seed: number): Product[] {
+  const rank = (id: string) => {
+    let h = seed;
+    for (const ch of id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+    return Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+  };
+  const groups = new Map<string, Product[]>();
+  for (const p of [...products].sort((a, b) => rank(a.id) - rank(b.id))) {
+    const key = topOf(p.category_id);
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  const queues = [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([, list]) => list);
+  const mixed: Product[] = [];
+  for (let i = 0; mixed.length < products.length; i++) for (const q of queues) if (q[i]) mixed.push(q[i]);
+  return mixed;
+}
+
+const DISCOUNTED_SHOWN = 24;
+
 export function DiscountedItems({ pricing }: { pricing: Pricing }) {
   const c = useCopy();
+  const openShops = useOpenShops();
+  const [seed] = useState(() => Math.floor(Math.random() * 1e9));
+  const { data: categories } = useQuery({ queryKey: ["all-categories"], queryFn: () => listCategories(supabase) });
   const { data } = useQuery({
     queryKey: ["home-discounted"],
     queryFn: async () =>
-      uniqueByName(await listPublishedProducts(supabase, { onSale: true, sort: "newest", limit: 80 })).filter(
+      uniqueByName(await listPublishedProducts(supabase, { onSale: true, sort: "newest", limit: 500 })).filter(
         (p) => p.product_images.length && (p.stock_quantity === null || p.stock_quantity > 0),
       ),
   });
-  const products = weeklyPick(data ?? [], 8);
-  // few discounting vendors: fill the grid with their other discounted items
-  const rest = (data ?? []).filter((p) => !products.includes(p)).slice(0, 8 - products.length);
-  const shown = [...products, ...rest];
+  if (!data || !openShops || !categories) return null;
+  const parents = new Map(categories.map((x) => [x.id, x.parent_id]));
+  const topOf = (id: string | null) => (id ? (parents.get(id) ?? id) : "none");
+  const shown = mixByCategory(data.filter((p) => openShops.has(p.vendor_id)), topOf, seed).slice(0, DISCOUNTED_SHOWN);
   if (!shown.length) return null;
   return (
     <section className={SECTION}>
       <h2 className={`${HEADING} mb-4 sm:mb-5`}>{c.discounted}</h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {shown.map((p, i) => (
-          <HomeCard key={p.id} product={p} pricing={pricing} className={i > 3 ? "max-sm:hidden" : ""} />
+          <HomeCard key={p.id} product={p} pricing={pricing} className={i > 7 ? "max-sm:hidden" : ""} />
         ))}
       </div>
       <div className="mt-4 flex justify-center sm:mt-5">

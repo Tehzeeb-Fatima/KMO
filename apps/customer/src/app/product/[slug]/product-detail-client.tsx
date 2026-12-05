@@ -1082,24 +1082,18 @@ function SmoothPhoto({ url, original, alt }: { url: string | null; original: str
     return <div className="absolute inset-0" style={{ background: "repeating-linear-gradient(135deg,#F3ECE8 0 10px,#E9DFD9 10px 20px)" }} />;
   }
   return (
-    // The whole photo is shown, never cropped; a blurred copy fills the gaps.
-    <div key={shown} className="kmo-photo-fade absolute inset-0">
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 scale-110 bg-cover bg-center opacity-60 blur-2xl"
-        style={{ backgroundImage: `url(${shown})` }}
-      />
-      {/* A real <img> so search engines index the photo. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={shown}
-        alt={alt}
-        onError={() => {
-          if (original && shown !== original) setShown(original);
-        }}
-        className="absolute inset-0 h-full w-full object-contain"
-      />
-    </div>
+    // The whole photo is shown, never cropped, on white.
+    // A real <img> so search engines index the photo.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={shown}
+      src={shown}
+      alt={alt}
+      onError={() => {
+        if (original && shown !== original) setShown(original);
+      }}
+      className="kmo-photo-fade absolute inset-0 h-full w-full bg-white object-contain"
+    />
   );
 }
 
