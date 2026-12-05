@@ -86,10 +86,10 @@ export function ProductCard({
       ) : null}
 
       <div
-        className="relative mt-2.5 aspect-square bg-white"
+        className="relative mt-2.5 aspect-square overflow-hidden bg-white"
         style={{
           background: imageUrl
-            ? `#fff url(${cdnImage(imageUrl, 500)}) center/cover no-repeat`
+            ? "#fff"
             : "repeating-linear-gradient(135deg,#F3ECE8 0 8px,#E9DFD9 8px 16px)",
         }}
       >
