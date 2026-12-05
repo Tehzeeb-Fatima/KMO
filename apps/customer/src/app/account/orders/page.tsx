@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createReturnRequest, listMyOrders, type OrderWithItems } from "@kmo/shared/api";
+import { createReturnRequest, listMyOrders, RETURN_STATUS_LABEL, type OrderWithItems } from "@kmo/shared/api";
 import { StatusBadge } from "@kmo/shared/ui";
 import { ORDER_STATUS_META, ORDER_STATUS_FLOW } from "@kmo/shared/lib";
 import { useAuth } from "@kmo/shared/auth";
@@ -120,7 +120,12 @@ function OrderCard({ order }: { order: OrderWithItems }) {
             {new Date(order.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
           </p>
         </div>
-        <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+          {order.returns?.[0] ? (
+            <StatusBadge variant="warning">{RETURN_STATUS_LABEL[order.returns[0].status]}</StatusBadge>
+          ) : null}
+        </div>
       </div>
 
       {!isTerminal ? (
@@ -155,7 +160,11 @@ function OrderCard({ order }: { order: OrderWithItems }) {
               <span className="font-bold text-ink-dark">
                 Rs. {(item.unit_price * item.quantity).toLocaleString()}
               </span>
-              {canReturn ? (
+              {order.returns?.some((r) => r.order_item_id === item.id) ? (
+                <span className="text-[13.5px] font-bold text-muted">
+                  {RETURN_STATUS_LABEL[order.returns.find((r) => r.order_item_id === item.id)!.status]}
+                </span>
+              ) : canReturn ? (
                 <button
                   type="button"
                   onClick={() => {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
+import { RETURN_STATUS_LABEL,
   getProductsByIds,
   listAllOrders,
   listDeletedOrders,
@@ -176,8 +176,11 @@ function OrdersList({
                   </span>
                 </span>
                 <span className="text-[13px] font-bold text-ink-dark">Rs. {o.total.toLocaleString()}</span>
-                <span>
+                <span className="flex flex-col items-start gap-1">
                   <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+                  {o.returns?.[0] ? (
+                    <StatusBadge variant="warning">{RETURN_STATUS_LABEL[o.returns[0].status]}</StatusBadge>
+                  ) : null}
                 </span>
               </button>
             );
@@ -268,6 +271,9 @@ function OrderDetail({
             <div className="flex items-center gap-3">
               <h1 className="text-lg font-bold text-ink">Order #{order.order_number}</h1>
               <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+              {order.returns?.[0] ? (
+                <StatusBadge variant="warning">{RETURN_STATUS_LABEL[order.returns[0].status]}</StatusBadge>
+              ) : null}
             </div>
             <p className="mt-1 text-[12.5px] text-muted">
               Placed{" "}

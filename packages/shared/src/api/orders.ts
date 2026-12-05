@@ -1,12 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, OrderStatus, PaymentMethod } from "../types";
+import type { Database, OrderStatus, PaymentMethod, ReturnStatus } from "../types";
 import { functionError } from "./function-error";
 
 type Client = SupabaseClient<Database>;
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 type OrderItemRow = Database["public"]["Tables"]["order_items"]["Row"];
 
+/** What the customer and the team see once a return has been asked for. */
+export const RETURN_STATUS_LABEL: Record<string, string> = {
+  requested: "Return requested",
+  approved: "Return approved",
+  rejected: "Return rejected",
+  processing: "Return processing",
+  resolved: "Return resolved",
+};
+
 export interface OrderWithItems extends OrderRow {
+  returns?: { order_item_id: string | null; status: ReturnStatus }[];
   order_items: OrderItemRow[];
   vendors: { store_name: string } | null;
 }
@@ -45,7 +55,7 @@ export async function placeOrder(
   return data as PlaceOrderResult;
 }
 
-const ORDER_WITH_ITEMS_SELECT = "*, order_items(*), vendors(store_name)";
+const ORDER_WITH_ITEMS_SELECT = "*, order_items(*), vendors(store_name), returns(order_item_id, status)";
 
 export async function listMyOrders(supabase: Client): Promise<OrderWithItems[]> {
   const { data, error } = await supabase
@@ -103,6 +113,7 @@ export async function listVendorOrders(
 }
 
 export interface AdminOrderRow extends OrderRow {
+  returns?: { order_item_id: string | null; status: ReturnStatus }[];
   order_items: OrderItemRow[];
   vendors: { store_name: string; owner_id: string } | null;
   profiles: { full_name: string | null } | null;
@@ -112,7 +123,7 @@ export interface AdminOrderRow extends OrderRow {
 export async function listAllOrders(supabase: Client): Promise<AdminOrderRow[]> {
   const { data, error } = await supabase
     .from("orders")
-    .select("*, order_items(*), vendors(store_name, owner_id), profiles(full_name)")
+    .select("*, order_items(*), vendors(store_name, owner_id), profiles(full_name), returns(order_item_id, status)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data as unknown as AdminOrderRow[];
