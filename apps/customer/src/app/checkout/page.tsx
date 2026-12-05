@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   claimGuestAccount,
   createAddress,
+  deleteAddress,
   getDefaultDeliveryRateForCity,
   getMyLoyalty,
   getPlatformSettings,
@@ -20,7 +21,7 @@ import {
 } from "@kmo/shared/api";
 import type { PaymentMethod } from "@kmo/shared/types";
 import { bestPromotionForVendor, isKarachi, KARACHI_FREE_DELIVERY_MIN, PAKISTAN_CITIES } from "@kmo/shared/lib";
-import { Button, SearchableSelect } from "@kmo/shared/ui";
+import { Button, ConfirmDialog, SearchableSelect } from "@kmo/shared/ui";
 import { useAuth } from "@kmo/shared/auth";
 import { RequireAuth } from "@/components/require-auth";
 import { supabase } from "@/lib/supabase";
@@ -105,7 +106,9 @@ function CheckoutContent() {
   }, [appliedCode, coupon]);
 
   const effectiveAddressId = selectedAddressId ?? addresses?.[0]?.id ?? null;
-  const selectedAddress = addresses?.find((a) => a.id === effectiveAddressId) ?? null;
+  // The new-address form is on screen: it is what "Place order" will use.
+  const usingNewAddress = addingAddress || addresses?.length === 0;
+  const selectedAddress = usingNewAddress ? null : (addresses?.find((a) => a.id === effectiveAddressId) ?? null);
   const vendorIds = Array.from(new Set(items?.map((i) => i.products.vendor_id) ?? []));
 
   const { data: platformSettings } = useQuery({
@@ -114,7 +117,7 @@ function CheckoutContent() {
   });
   // The city delivery is priced for: the chosen saved address, else the city
   // picked in the new-address form (so the charge shows before saving it).
-  const deliveryCity = selectedAddress?.city || (addingAddress || !addresses?.length ? addressCity : "") || "";
+  const deliveryCity = (usingNewAddress ? addressCity : selectedAddress?.city) || "";
   const { data: vendorDeliveryRates, isFetching: vendorRatesLoading } = useQuery({
     queryKey: ["vendor-delivery-rates-checkout", vendorIds.join(","), deliveryCity],
     queryFn: () => getVendorDeliveryRatesForCity(supabase, vendorIds, deliveryCity),
@@ -127,38 +130,63 @@ function CheckoutContent() {
   });
   const deliveryLoading = vendorRatesLoading || defaultRateLoading;
 
-  const addAddressMutation = useMutation({
-    mutationFn: () =>
-      createAddress(supabase, {
-        customer_id: user!.id,
-        full_name: fullName,
-        phone,
-        address_line: addressLine,
-        area,
-        city: addressCity,
-      }),
-    onSuccess: (created) => {
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const deleteAddressMutation = useMutation({
+    mutationFn: (id: string) => deleteAddress(supabase, id),
+    onSuccess: (_, id) => {
+      if (selectedAddressId === id) setSelectedAddressId(null);
       queryClient.invalidateQueries({ queryKey: ["addresses"] });
-      setSelectedAddressId(created.id);
-      setAddingAddress(false);
-      setAddressCity("");
     },
+    onError: (err: Error) => setError(friendlyError(err)),
+    onSettled: () => setPendingDeleteId(null),
   });
+
+  /** Saves what's typed in the new-address form and selects it, so a retry
+   *  after a failed order doesn't save it twice. */
+  async function saveNewAddress() {
+    const created = await createAddress(supabase, {
+      customer_id: user!.id,
+      full_name: fullName.trim(),
+      phone: phone.trim(),
+      address_line: addressLine.trim(),
+      area: area.trim(),
+      city: addressCity,
+    });
+    queryClient.setQueryData<(typeof created)[]>(["addresses"], (old) => [created, ...(old ?? [])]);
+    setSelectedAddressId(created.id);
+    setAddingAddress(false);
+    setFullName("");
+    setPhone("");
+    setAddressLine("");
+    setArea("");
+    setAddressCity("");
+    return created.id;
+  }
 
   const placeOrderMutation = useMutation({
     mutationFn: async () => {
-      if (!effectiveAddressId) throw new Error("Choose a delivery address.");
+      if (usingNewAddress) {
+        if (!fullName.trim() || !phone.trim() || !addressLine.trim() || !addressCity)
+          throw new Error("Please fill in your name, phone number, street address and city.");
+      } else if (!effectiveAddressId) throw new Error("Choose a delivery address.");
 
+      let guestEmail = "";
       if (isGuest) {
         const trimmedEmail = email.trim();
         if (!trimmedEmail) throw new Error("Please enter your email to place the order.");
         if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(trimmedEmail))
           throw new Error("Please check your email address, e.g. name@gmail.com");
-        await claimGuestAccount(supabase, trimmedEmail, `${window.location.origin}/reset-password`);
+        guestEmail = trimmedEmail;
+      }
+
+      const addressId = usingNewAddress ? await saveNewAddress() : effectiveAddressId!;
+
+      if (guestEmail) {
+        await claimGuestAccount(supabase, guestEmail, `${window.location.origin}/reset-password`);
       }
 
       return placeOrder(supabase, {
-        addressId: effectiveAddressId,
+        addressId,
         paymentMethod,
         couponCode: coupon?.code,
         walletAmount: walletToUse || undefined,
@@ -339,25 +367,32 @@ function CheckoutContent() {
                 {addresses.map((addr) => {
                   const selected = effectiveAddressId === addr.id;
                   return (
-                    <button
+                    <div
                       key={addr.id}
-                      type="button"
-                      onClick={() => setSelectedAddressId(addr.id)}
-                      className="rounded-[9px] p-3.5 text-left text-[15px]"
+                      className="flex items-start rounded-[9px] text-[15px]"
                       style={
                         selected
                           ? { border: "1.5px solid var(--color-accent)", background: "var(--color-accent-tint)" }
                           : { border: "1px solid var(--color-border)" }
                       }
                     >
-                      <p className="font-bold text-ink-dark">
-                        {addr.full_name} · {addr.phone}
-                      </p>
-                      <p className="text-muted">
-                        {addr.address_line}
-                        {addr.area ? `, ${addr.area}` : ""}, {addr.city}
-                      </p>
-                    </button>
+                      <button type="button" onClick={() => setSelectedAddressId(addr.id)} className="flex-1 p-3.5 text-left">
+                        <p className="font-bold text-ink-dark">
+                          {addr.full_name} · {addr.phone}
+                        </p>
+                        <p className="text-muted">
+                          {addr.address_line}
+                          {addr.area ? `, ${addr.area}` : ""}, {addr.city}
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteId(addr.id)}
+                        className="p-3.5 text-[13.5px] font-bold text-danger"
+                      >
+                        {t.account.remove}
+                      </button>
+                    </div>
                   );
                 })}
                 <button
@@ -410,14 +445,6 @@ function CheckoutContent() {
                     Delivery charges are calculated for this city at checkout.
                   </p>
                 </div>
-                <Button
-                  variant="secondary"
-                  className="w-fit"
-                  disabled={addAddressMutation.isPending || !fullName || !phone || !addressLine || !addressCity}
-                  onClick={() => addAddressMutation.mutate()}
-                >
-                  {addAddressMutation.isPending ? "Saving…" : "Save address"}
-                </Button>
                 {addresses && addresses.length > 0 ? (
                   <button
                     type="button"
@@ -629,7 +656,7 @@ function CheckoutContent() {
           {error ? <p className="text-[15.5px] text-danger">{error}</p> : null}
           <Button
             className="w-full"
-            disabled={!effectiveAddressId || !items?.length || placeOrderMutation.isPending}
+            disabled={!addresses || !items?.length || placeOrderMutation.isPending}
             onClick={() => {
               setError(null);
               placeOrderMutation.mutate();
@@ -639,6 +666,15 @@ function CheckoutContent() {
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={!!pendingDeleteId}
+        title={t.account.removeAddressTitle}
+        confirmLabel={t.account.remove}
+        loading={deleteAddressMutation.isPending}
+        onConfirm={() => deleteAddressMutation.mutate(pendingDeleteId!)}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 }
