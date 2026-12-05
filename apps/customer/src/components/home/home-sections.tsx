@@ -226,7 +226,7 @@ function HomeCard({
   product: Product;
   pricing: Pricing;
   colour?: string | null;
-  /** Don't Miss This: a fixed-height row, whole photo on the left, details beside it */
+  /** Don't Miss This: fixed height, photo filling the card, details and a button over it */
   short?: boolean;
   className?: string;
 }) {
@@ -267,10 +267,11 @@ function HomeCard({
     </>
   );
   if (short) {
+    const button =
+      "flex min-h-10 w-full items-center justify-center whitespace-nowrap rounded-full bg-accent px-2 text-[13px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.6)] disabled:opacity-60 sm:text-[14px]";
     return (
-      <div className={`flex h-[170px] min-w-0 overflow-hidden rounded-xl border border-border bg-white lg:h-[178px] ${className}`}>
-        {/* the photo keeps its own shape at full card height, so nothing is cut and no bars are left */}
-        <Link href={card.href} aria-label={card.name} className="flex h-full min-w-[90px] max-w-[55%] shrink-0 bg-surface-alt">
+      <div className={`relative h-[260px] min-w-0 overflow-hidden rounded-xl border border-border bg-surface-alt lg:h-[275px] ${className}`}>
+        <Link href={card.href} aria-label={card.name} className="absolute inset-0">
           {card.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -279,16 +280,27 @@ function HomeCard({
               onError={(e) => {
                 if (e.currentTarget.src !== card.imageUrl) e.currentTarget.src = card.imageUrl!;
               }}
-              className="h-full w-auto max-w-full bg-white object-contain"
+              className="h-full w-full object-cover object-[50%_20%]"
             />
           ) : null}
         </Link>
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-2">
-          <Link href={card.href} className="block">
-            <span className="line-clamp-3 text-[14px] leading-[1.35] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
-            {prices}
-          </Link>
-          <div>{action}</div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-[linear-gradient(180deg,rgba(30,10,45,0)_0%,rgba(30,10,45,0.88)_55%)] px-2.5 pb-2.5 pt-9 text-white">
+          <span className="truncate text-[13.5px] [unicode-bidi:plaintext]">{card.name}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[15px] font-bold">Rs. {cp.price.toLocaleString()}</span>
+            {cp.compareAtPrice && cp.compareAtPrice > cp.price ? (
+              <s className="text-[12px] text-white/75">Rs. {cp.compareAtPrice.toLocaleString()}</s>
+            ) : null}
+          </span>
+          <div className="pointer-events-auto mt-1">
+            {needsChoice && !outOfStock ? (
+              <Link href={card.href} className={button}>
+                {c.options}
+              </Link>
+            ) : (
+              <AddToCartButton className={button} productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
+            )}
+          </div>
         </div>
       </div>
     );
@@ -397,7 +409,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
             {c.shopNow} <Arrow />
           </Link>
         </div>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
           {items.map(({ product, colour }, i) => (
             <HomeCard
               short

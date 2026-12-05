@@ -62,10 +62,13 @@ export function AddToCartButton({
   name,
   price,
   text = false,
+  className,
 }: {
   productId: string;
   /** a plain text link instead of the green button */
   text?: boolean;
+  /** a button styled by the caller */
+  className?: string;
   variantId: string | null;
   outOfStock: boolean;
   /** For the Meta Pixel AddToCart event. */
@@ -94,13 +97,13 @@ export function AddToCartButton({
     },
   });
 
-  if (text) {
+  if (text || className) {
     return (
       <button
         type="button"
         disabled={outOfStock || add.isPending}
         onClick={() => add.mutate()}
-        className="min-h-8 text-[13px] font-bold text-primary disabled:text-muted"
+        className={className ?? "min-h-8 text-[13px] font-bold text-primary disabled:text-muted"}
       >
         {outOfStock ? "Out of stock" : add.isSuccess ? "Added" : add.isPending ? "Adding…" : "Add to cart"}
       </button>
