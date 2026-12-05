@@ -51,6 +51,17 @@ function OrdersContent() {
   );
 }
 
+const rs = (n: number) => `Rs. ${Number(n).toLocaleString()}`;
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <span className="text-muted">{label}</span>
+      <span className="font-semibold text-ink-dark">{value}</span>
+    </div>
+  );
+}
+
 function OrderCard({ order }: { order: OrderWithItems }) {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -173,7 +184,27 @@ function OrderCard({ order }: { order: OrderWithItems }) {
         </div>
       ) : null}
 
-      <div className="mt-4 flex justify-between border-t border-[#F1EAE6] pt-4 text-[15.5px] font-bold">
+      <div className="mt-4 flex flex-col gap-1.5 border-t border-[#F1EAE6] pt-4 text-[15px]">
+        <SummaryRow label="Subtotal" value={rs(order.subtotal)} />
+        <SummaryRow
+          label={order.delivery_method === "founder" ? "Delivery (Hand Deliver By the Founder)" : t.checkout.delivery}
+          value={Number(order.delivery_fee) > 0 ? rs(order.delivery_fee) : t.checkout.free}
+        />
+        {Number(order.promotion_discount_amount) > 0 ? (
+          <SummaryRow label={t.checkout.promotion} value={`− ${rs(order.promotion_discount_amount)}`} />
+        ) : null}
+        {Number(order.discount_amount) > 0 ? (
+          <SummaryRow label={t.checkout.coupon} value={`− ${rs(order.discount_amount)}`} />
+        ) : null}
+        {Number(order.loyalty_discount_amount) > 0 ? (
+          <SummaryRow label="Points discount" value={`− ${rs(order.loyalty_discount_amount)}`} />
+        ) : null}
+        {Number(order.wallet_amount_used) > 0 ? (
+          <SummaryRow label={t.loyalty.walletPaid} value={`− ${rs(order.wallet_amount_used)}`} />
+        ) : null}
+      </div>
+
+      <div className="mt-3 flex justify-between border-t border-[#F1EAE6] pt-3 text-[15.5px] font-bold">
         <span className="text-ink">{t.account.total}</span>
         <span className="text-accent">Rs. {order.total.toLocaleString()}</span>
       </div>
