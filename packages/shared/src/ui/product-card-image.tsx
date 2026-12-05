@@ -12,13 +12,10 @@ export function ProductCardImage({
   src,
   original,
   alt,
-  contain = false,
 }: {
   src: string;
   original: string;
   alt: string;
-  /** always show the whole photo, for boxes that are much wider than tall */
-  contain?: boolean;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   const [whole, setWhole] = useState(false);
@@ -48,7 +45,7 @@ export function ProductCardImage({
         el.dataset.fallback = "1";
         el.src = original;
       }}
-      className={`absolute inset-0 h-full w-full bg-white ${contain || whole ? "object-contain" : "object-cover object-[50%_30%]"}`}
+      className={`absolute inset-0 h-full w-full bg-white ${whole ? "object-contain" : "object-cover object-[50%_30%]"}`}
     />
   );
 }

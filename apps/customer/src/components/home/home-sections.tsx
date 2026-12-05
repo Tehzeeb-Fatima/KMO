@@ -226,7 +226,7 @@ function HomeCard({
   product: Product;
   pricing: Pricing;
   colour?: string | null;
-  /** fixed photo height, so the Don't Miss This block keeps its banner's height */
+  /** Don't Miss This: a fixed-height row, whole photo on the left, details beside it */
   short?: boolean;
   className?: string;
 }) {
@@ -247,23 +247,16 @@ function HomeCard({
   const variant = pool.find((v) => inStock(v.stock_quantity));
   const outOfStock = p.product_variants.length ? !variant : !inStock(p.stock_quantity);
   const price = variant?.price_override ?? p.price;
-  return (
-    <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
-      <Link href={card.href} className="block">
-        <span className={`relative block overflow-hidden bg-surface-alt ${short ? "h-[130px] sm:h-[150px] lg:h-[170px]" : "aspect-square"}`}>
-          {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 500)} original={card.imageUrl} alt={card.name} contain={short} /> : null}
-        </span>
-        <span className="block px-3 pt-2.5">
-          <span className="block truncate text-[14px] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
-          <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[15px] font-bold text-ink-dark">Rs. {cp.price.toLocaleString()}</span>
-            {cp.compareAtPrice && cp.compareAtPrice > cp.price ? (
-              <s className="text-[12.5px] text-muted">Rs. {cp.compareAtPrice.toLocaleString()}</s>
-            ) : null}
-          </span>
-        </span>
-      </Link>
-      <div className="mt-auto px-3 pb-2.5 pt-1">
+  const prices = (
+    <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+      <span className="text-[15px] font-bold text-ink-dark">Rs. {cp.price.toLocaleString()}</span>
+      {cp.compareAtPrice && cp.compareAtPrice > cp.price ? (
+        <s className="text-[12.5px] text-muted">Rs. {cp.compareAtPrice.toLocaleString()}</s>
+      ) : null}
+    </span>
+  );
+  const action = (
+    <>
         {needsChoice && !outOfStock ? (
           <Link href={card.href} className="inline-block min-h-8 text-[13px] font-bold leading-8 text-primary">
             {c.options}
@@ -271,7 +264,47 @@ function HomeCard({
         ) : (
           <AddToCartButton text productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
         )}
+    </>
+  );
+  if (short) {
+    return (
+      <div className={`flex h-[170px] min-w-0 overflow-hidden rounded-xl border border-border bg-white lg:h-[178px] ${className}`}>
+        {/* the photo keeps its own shape at full card height, so nothing is cut and no bars are left */}
+        <Link href={card.href} aria-label={card.name} className="flex h-full min-w-[90px] max-w-[55%] shrink-0 bg-surface-alt">
+          {card.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={cdnImage(card.imageUrl, 500)}
+              alt={card.name}
+              onError={(e) => {
+                if (e.currentTarget.src !== card.imageUrl) e.currentTarget.src = card.imageUrl!;
+              }}
+              className="h-full w-auto max-w-full bg-white object-contain"
+            />
+          ) : null}
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-2">
+          <Link href={card.href} className="block">
+            <span className="line-clamp-3 text-[14px] leading-[1.35] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
+            {prices}
+          </Link>
+          <div>{action}</div>
+        </div>
       </div>
+    );
+  }
+  return (
+    <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
+      <Link href={card.href} className="block">
+        <span className="relative block aspect-square overflow-hidden bg-surface-alt">
+          {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 500)} original={card.imageUrl} alt={card.name} /> : null}
+        </span>
+        <span className="block px-3 pt-2.5">
+          <span className="block truncate text-[14px] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
+          {prices}
+        </span>
+      </Link>
+      <div className="mt-auto px-3 pb-2.5 pt-1">{action}</div>
     </div>
   );
 }
@@ -364,7 +397,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
             {c.shopNow} <Arrow />
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
           {items.map(({ product, colour }, i) => (
             <HomeCard
               short
