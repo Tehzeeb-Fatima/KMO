@@ -7,7 +7,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   listPublishedProducts,
   listShopCategories,
-  listCategories,
   listShopVendors,
   toPricingPromotions,
   type BannerRow,
@@ -93,14 +92,12 @@ const Arrow = () => (
 export function BrowseCategories() {
   const c = useCopy();
   const { data: shop } = useQuery({ queryKey: ["shop-categories"], queryFn: () => listShopCategories(supabase) });
-  const { data: all } = useQuery({ queryKey: ["all-categories"], queryFn: () => listCategories(supabase) });
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ page: 0, pages: 1 });
 
-  // Grocery leads the row (in green), even while it is still empty.
+  // Grocery stays hidden while it has no products; once it does, it leads the row in green.
   const main = mainCategories(shop ?? []);
-  const grocery = main.find((x) => x.slug === "grocery") ?? all?.find((x) => x.slug === "grocery");
-  const list = grocery ? [grocery, ...main.filter((x) => x.slug !== "grocery")] : main;
+  const list = [...main].sort((a, b) => Number(b.slug === "grocery") - Number(a.slug === "grocery"));
 
   function measure() {
     const el = ref.current;
@@ -114,7 +111,7 @@ export function BrowseCategories() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [list.length, all]);
+  }, [list.length]);
 
   function move(direction: 1 | -1) {
     const el = ref.current;
@@ -123,8 +120,7 @@ export function BrowseCategories() {
     el.scrollBy({ left: direction * rtl * el.clientWidth * 0.85, behavior: "smooth" });
   }
 
-  // wait for both lists, or Grocery would slip in ahead of an already scrolled row
-  if (!list.length || !all) return null;
+  if (!list.length) return null;
   const arrow = "flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-primary bg-white text-primary disabled:border-border disabled:text-muted-table";
 
   return (
