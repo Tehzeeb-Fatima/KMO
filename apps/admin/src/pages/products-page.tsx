@@ -23,8 +23,8 @@ import { AdminProductForm } from "./admin-product-form";
 import { ProductPreviewModal } from "../components/product-preview-modal";
 
 export function ProductsModerationPage() {
-  const [pendingOnly, setPendingOnly] = useState(false);
   const [vendorFilter, setVendorFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [editing, setEditing] = useState<ProductWithMedia | null | "new">(null);
   const [previewing, setPreviewing] = useState<ProductWithMedia | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -33,8 +33,8 @@ export function ProductsModerationPage() {
   const { user } = useAuth();
 
   const { data: products, isLoading } = useQuery({
-    queryKey: ["admin-products", pendingOnly],
-    queryFn: () => listAllProductsForModeration(supabase, pendingOnly),
+    queryKey: ["admin-products"],
+    queryFn: () => listAllProductsForModeration(supabase),
   });
 
   const { data: vendors } = useQuery({
@@ -58,9 +58,10 @@ export function ProductsModerationPage() {
 
   const filtered = useMemo(() => {
     if (!products) return [];
-    if (!vendorFilter) return products;
-    return products.filter((p) => p.vendor_id === vendorFilter);
-  }, [products, vendorFilter]);
+    return products.filter(
+      (p) => (!vendorFilter || p.vendor_id === vendorFilter) && (!statusFilter || p.status === statusFilter),
+    );
+  }, [products, vendorFilter, statusFilter]);
 
   function toggleSelected(id: string) {
     setSelected((prev) => {
@@ -184,14 +185,26 @@ export function ProductsModerationPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="flex w-fit items-center gap-2 text-[13px] text-ink-dark">
-          <input
-            type="checkbox"
-            checked={pendingOnly}
-            onChange={(e) => setPendingOnly(e.target.checked)}
-          />
-          Flagged only
-        </label>
+        <select
+          aria-label="Status"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            // never keep hidden rows selected for bulk actions
+            setSelected(new Set());
+          }}
+          className="rounded-lg border border-border px-[14px] py-[10px] text-[13px] text-ink-dark"
+        >
+          <option value="">All statuses</option>
+          {(["published", "draft", "pending", "archived"] as const).map((value) => (
+            <option key={value} value={value}>
+              {value === "pending" ? "Pending (flagged)" : value[0].toUpperCase() + value.slice(1)}
+              {products
+                ? ` (${products.filter((p) => p.status === value && (!vendorFilter || p.vendor_id === vendorFilter)).length})`
+                : ""}
+            </option>
+          ))}
+        </select>
         <select
           value={vendorFilter}
           onChange={(e) => setVendorFilter(e.target.value)}
