@@ -21,7 +21,10 @@ export function SiteHeader() {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   // Vendor store pages hide the category strip on mobile / PWA.
-  const onStorePage = usePathname()?.startsWith("/store/") ?? false;
+  const pathname = usePathname();
+  const onStorePage = pathname?.startsWith("/store/") ?? false;
+  // the home page has its own category row
+  const onHome = pathname === "/";
 
   const { data: cartItems } = useQuery({
     queryKey: ["cart"],
@@ -149,7 +152,7 @@ export function SiteHeader() {
       </form>
 
       {/* row 2 — terracotta category strip */}
-      {categories && categories.length > 0 ? (
+      {!onHome && categories && categories.length > 0 ? (
         <div className={`category-shimmer relative overflow-hidden bg-accent${onStorePage ? " hidden sm:block" : ""}`}>
           <div className="flex justify-between gap-0.5 overflow-x-auto px-4 [scrollbar-width:none] sm:px-10 [&::-webkit-scrollbar]:hidden">
             {mainCategories(categories).map((c) => (

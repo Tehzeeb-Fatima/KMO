@@ -85,7 +85,7 @@ export function BannersPage() {
   const [title, setTitle] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
-  const [placement, setPlacement] = useState<"hero" | "middle">("hero");
+  const [placement, setPlacement] = useState<"hero" | "deal">("hero");
   const [error, setError] = useState<string | null>(null);
 
   const createMutation = useMutation({
@@ -150,15 +150,15 @@ export function BannersPage() {
           on a loop. The Urdu file is optional; without it the Urdu site shows the English one. Phone versions are optional: 1080 × 1350 px (4:5), shown on phones instead of the wide file.
         </p>
         <p className="text-xs text-muted">
-          <b>Middle of page</b> banners (sale or attraction) show between the categories and the rest of the
-          homepage, at full width and at the file's own shape, so nothing is cut. Suggested size 1600 × 400 px,
-          and 1080 × 600 px for the phone version.
+          <b>Don&apos;t Miss This</b> is the side banner beside the weekly products on the homepage. Images only:
+          800 × 1040 px for desktop and 1080 × 720 px for the phone version. Its link is used by the Shop now
+          button. Only the first active one (lowest order) shows.
         </p>
 
         <div className="flex flex-wrap gap-2">
           {([
             ["hero", "Top slider"],
-            ["middle", "Middle of page"],
+            ["deal", "Don't Miss This"],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -243,7 +243,7 @@ export function BannersPage() {
                 {b.title || "Untitled banner"}
               </span>
               <span className="truncate text-[11.5px] text-muted-table">
-                {b.placement === "middle" ? "Middle of page" : "Top slider"} · {b.is_active ? "On" : "Off"} · {isVideo(b.image_url) ? "Video" : "Image"}
+                {b.placement === "deal" ? "Don't Miss This" : b.placement === "middle" ? "Middle of page (not shown now)" : "Top slider"} · {b.is_active ? "On" : "Off"} · {isVideo(b.image_url) ? "Video" : "Image"}
                 {b.image_url_ur ? " · Urdu version" : ""}
                 {b.image_url_mobile || b.image_url_mobile_ur ? " · Phone version" : ""} · Order {b.sort_order}
                 {b.link_url ? ` · ${b.link_url}` : ""}
