@@ -175,26 +175,24 @@ export default function StoreClient() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 sm:w-[290px] sm:items-end">
+          <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
             <HoursPill
               onVacation={vendor.is_on_vacation}
               sub={vendor.is_on_vacation ? undefined : todayHours}
             />
-            <div className="flex w-full gap-2">
-              <button
-                type="button"
-                onClick={handleFollowClick}
-                disabled={followMutation.isPending}
-                className="flex-1 whitespace-nowrap rounded-lg px-3 py-[11px] text-[15.5px] font-bold disabled:opacity-60"
-                style={
-                  isFollowing
-                    ? { border: "1px solid var(--color-border)", color: "var(--color-primary)", background: "#fff" }
-                    : { background: "var(--color-accent)", color: "#fff" }
-                }
-              >
-                {isFollowing ? t.store.followingCheck : t.store.followStore}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleFollowClick}
+              disabled={followMutation.isPending}
+              className="whitespace-nowrap rounded-lg px-5 py-2 text-[14px] font-bold disabled:opacity-60"
+              style={
+                isFollowing
+                  ? { border: "1px solid var(--color-border)", color: "var(--color-primary)", background: "#fff" }
+                  : { border: "1px solid var(--color-accent)", background: "var(--color-accent)", color: "#fff" }
+              }
+            >
+              {isFollowing ? t.store.followingCheck : t.store.followStore}
+            </button>
           </div>
         </div>
 
