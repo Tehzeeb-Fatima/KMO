@@ -609,13 +609,13 @@ export function FeaturedVendors() {
   return (
     <section id="featured-vendors" className={`${SECTION} pb-10 sm:pb-14`}>
       <h2 className={`${HEADING} mb-4 sm:mb-5`}>{c.vendors}</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
         {featuredFirst(vendors).slice(0, 12).map((v) => (
           <Link key={v.id} href={`/store/${v.slug}`} className="min-w-0 overflow-hidden rounded-xl border border-border bg-white transition-shadow hover:shadow-[0_14px_28px_-12px_rgba(74,34,102,0.45)]">
-            <span className="block h-[90px] bg-surface-alt bg-cover bg-center sm:h-[110px]" style={{ backgroundImage: `url(${cdnImage(v.cover_url, 800) ?? DEFAULT_VENDOR_BANNER})` }} />
-            <span className="block px-3 py-3.5 sm:px-4">
-              <span className="block truncate font-bold text-ink-dark">{v.store_name}</span>
-              <span className="mt-3 flex items-center justify-between gap-2 text-[14px]">
+            <span className="block h-[90px] bg-surface-alt bg-cover bg-center bg-no-repeat sm:h-[110px] lg:aspect-[8/3] lg:h-auto lg:bg-contain" style={{ backgroundImage: `url(${cdnImage(v.cover_url, 800) ?? DEFAULT_VENDOR_BANNER})` }} />
+            <span className="block px-3 py-3.5 sm:px-4 lg:px-3 lg:py-2.5">
+              <span className="block truncate font-bold text-ink-dark lg:text-[14px]">{v.store_name}</span>
+              <span className="mt-3 flex items-center justify-between gap-2 text-[14px] lg:mt-1.5 lg:text-[13px]">
                 <span className="truncate text-muted">{v.area || t.header.city}</span>
                 <b className="shrink-0 text-primary">
                   {c.visit} <Arrow />
