@@ -370,7 +370,13 @@ function OrderDetail({
             </div>
           ) : null}
 
-          {/* super admin uses the status list below instead */}
+          {/* super admin changes status with the list below; this only shows it */}
+          {superAdmin ? (
+            <div className="flex items-center justify-between gap-3 rounded-[9px] border border-border bg-surface px-4 py-3">
+              <span className="text-[13px] text-muted">Current status</span>
+              <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+            </div>
+          ) : null}
           {superAdmin === false && nextStatus && order.status !== "cancelled" ? (
             <button
               type="button"
