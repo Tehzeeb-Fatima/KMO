@@ -534,7 +534,7 @@ export function PromoBoxes() {
         </p>
         <h3 className={`relative ${title} text-primary`}>{c.bagsTitle}</h3>
         <p className="relative text-[16px] leading-[1.5] text-[#5a3d52]">{c.bagsText}</p>
-        <Link href="/search?q=bag" className={`relative mt-auto ${pill} bg-primary text-white shadow-[0_10px_24px_rgba(74,34,102,0.35)]`}>
+        <Link href="/category/womens-fashion-women-s-footwear" className={`relative mt-auto ${pill} bg-primary text-white shadow-[0_10px_24px_rgba(74,34,102,0.35)]`}>
           {c.bagsCta} <Arrow />
         </Link>
       </div>
