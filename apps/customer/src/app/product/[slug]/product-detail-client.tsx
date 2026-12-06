@@ -444,7 +444,7 @@ export default function ProductDetailClient({
             <h1 className="text-2xl font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[27px]">
               {product.name}
             </h1>
-            <ShareMenu slug={product.slug} name={product.name} />
+            <ShareMenu slug={product.slug} name={product.name} colour={selectedColour} />
           </div>
           {product.brand ? (
             <p className="text-[15.5px] text-muted">
@@ -960,10 +960,11 @@ export default function ProductDetailClient({
 }
 
 /** Loads the video only when the shopper asks for it, to save their data. */
-function ShareMenu({ slug, name }: { slug: string; name: string }) {
+function ShareMenu({ slug, name, colour }: { slug: string; name: string; colour: string | null }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const link = () => `${window.location.origin}/product/${slug}`;
+  // the picked design/colour travels with the link, so it opens on the same one
+  const link = () => `${window.location.origin}/product/${slug}${colour ? `?colour=${encodeURIComponent(colour)}` : ""}`;
   const text = `${name} - Karachi Mart Online`;
 
   async function copyLink() {
