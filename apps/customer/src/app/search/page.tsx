@@ -99,7 +99,8 @@ function SearchPageContent() {
   }
 
   function pickCategory(id: string | null) {
-    updateParams({ category: id, promo: null });
+    // browsing a category starts fresh: a leftover search word would hide products
+    updateParams({ category: id, promo: null, q: null });
     setFiltersOpen(false);
   }
 
@@ -298,7 +299,7 @@ function SearchPageContent() {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => updateParams({ category: c.id, promo: null })}
+                      onClick={() => updateParams({ category: c.id, promo: null, q: null })}
                       className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-semibold"
                       style={
                         category === c.id
