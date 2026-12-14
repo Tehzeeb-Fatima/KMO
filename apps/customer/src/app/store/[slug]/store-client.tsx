@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   followVendor,
   getVendorBySlug,
@@ -20,7 +20,7 @@ import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { StorePageSkeleton } from "@/components/page-loader";
 import { DEFAULT_VENDOR_BANNER } from "@/lib/vendor-banner";
-import { cachedProducts } from "@/lib/cached-products";
+import { cachedProductPage } from "@/lib/cached-products";
 
 type Tab = "products" | "policies" | "reviews" | "about";
 
@@ -38,12 +38,7 @@ export default function StoreClient() {
   });
 
   // Same query as the Products tab, so the count and the grid share one fetch.
-  const { data: vendorProducts } = useQuery({
-    queryKey: ["vendor-products", vendor?.id],
-    queryFn: () => cachedProducts({ vendorId: vendor!.id }),
-    enabled: !!vendor,
-  });
-  const productCount = storeCards(vendorProducts).length;
+  const { total: productCount } = useVendorProducts(vendor?.id);
 
   const { data: isFollowing } = useQuery({
     queryKey: ["is-following-vendor", vendor?.id, user?.id],
@@ -268,8 +263,23 @@ function HoursPill({ onVacation, sub }: { onVacation: boolean; sub?: string }) {
   );
 }
 
+/** A store's products, 24 at a time; "Load more" asks for the next 24. */
+function useVendorProducts(vendorId: string | undefined) {
+  const query = useInfiniteQuery({
+    queryKey: ["vendor-product-pages", vendorId],
+    queryFn: ({ pageParam }) => cachedProductPage({ vendorId }, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.products.length && all.length * 24 < last.total ? all.length * 24 : undefined),
+    enabled: !!vendorId,
+  });
+  const pages = query.data?.pages;
+  // a product added between two pages can push one into both
+  const products = pages && [...new Map(pages.flatMap((page) => page.products).map((p) => [p.id, p])).values()];
+  return { ...query, products, total: pages?.[pages.length - 1]?.total ?? 0 };
+}
+
 /** Each colour with its own photo gets its own card, so the range shows at a glance. */
-function storeCards(products: Awaited<ReturnType<typeof cachedProducts>> | undefined) {
+function storeCards(products: Awaited<ReturnType<typeof cachedProductPage>>["products"] | undefined) {
   return (products ?? []).flatMap((p) => {
     const colours = colourCards(p.product_variants, p.product_images);
     return colours.length
@@ -279,11 +289,8 @@ function storeCards(products: Awaited<ReturnType<typeof cachedProducts>> | undef
 }
 
 function ProductsTab({ vendorId }: { vendorId: string }) {
-  const { t } = useLanguage();
-  const { data: products, isLoading } = useQuery({
-    queryKey: ["vendor-products", vendorId],
-    queryFn: () => cachedProducts({ vendorId }),
-  });
+  const { t, locale } = useLanguage();
+  const { products, total, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useVendorProducts(vendorId);
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-store"],
     queryFn: () => listActivePromotions(supabase, 100),
@@ -298,7 +305,7 @@ function ProductsTab({ vendorId }: { vendorId: string }) {
           {isLoading ? (
             <span className="inline-block h-4 w-32 animate-pulse rounded bg-surface-alt align-middle" />
           ) : (
-            `${t.store.showingProducts} ${cards.length} ${t.store.productsWord}`
+            `${t.store.showingProducts} ${total} ${t.store.productsWord}`
           )}
         </p>
       </div>
@@ -336,6 +343,20 @@ function ProductsTab({ vendorId }: { vendorId: string }) {
           })
         )}
       </div>
+      {hasNextPage ? (
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-full bg-primary px-8 py-2.5 text-[15px] font-bold text-white disabled:opacity-60"
+          >
+            {isFetchingNextPage
+              ? locale === "ur" ? "لوڈ ہو رہا ہے…" : "Loading…"
+              : locale === "ur" ? "مزید دیکھیں" : "Load more"}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
