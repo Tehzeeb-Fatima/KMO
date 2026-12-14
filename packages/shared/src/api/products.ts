@@ -3,6 +3,7 @@ import type { Database } from "../types";
 import { nonEmptyCategories } from "../lib/category-tree";
 import { parseCsv, toCsv } from "../lib/csv";
 import { cleanProductText, formatProductTitle } from "../lib/product-title";
+import { rankBySearch } from "../lib/search-rank";
 import { suggestCategories } from "../lib/category-suggest";
 import { fileExt, removeMedia, uploadMedia } from "./media";
 
@@ -341,7 +342,9 @@ export async function listPublishedProducts(
   if (error) throw error;
   const rows = data as unknown as ProductWithMedia[];
   // a "was" price only counts as a discount when it is above the price
-  return filter?.onSale ? rows.filter((p) => p.compare_at_price !== null && p.compare_at_price > p.price) : rows;
+  const list = filter?.onSale ? rows.filter((p) => p.compare_at_price !== null && p.compare_at_price > p.price) : rows;
+  // a price sort is the shopper's choice; otherwise the best matches come first
+  return filter?.search && (!filter.sort || filter.sort === "newest") ? rankBySearch(list, filter.search) : list;
 }
 
 /** Live products for a hand-picked list of slugs, as listing cards. */

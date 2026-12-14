@@ -14,3 +14,4 @@ export * from "./product-title";
 export * from "./category-suggest";
 export * from "./loyalty-tiers";
 export * from "./delivery";
+export * from "./search-rank";
