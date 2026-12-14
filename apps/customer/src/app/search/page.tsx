@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   listActivePromotions,
   listShopCategories,
-  listPublishedProducts,
   promotionProductFilter,
   toPricingPromotions,
 } from "@kmo/shared/api";
@@ -19,6 +18,7 @@ import { trackEvent } from "@/lib/meta-pixel";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationTree } from "@/lib/i18n/translations";
 import { PageLoader } from "@/components/page-loader";
+import { cachedProducts } from "@/lib/cached-products";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 
@@ -115,7 +115,7 @@ function SearchPageContent() {
   const { data: products, isLoading } = useQuery({
     queryKey: ["search", q, category, promo, minPrice, maxPrice, sort, onSale],
     queryFn: () =>
-      listPublishedProducts(supabase, {
+      cachedProducts({
         onSale,
         search: q || undefined,
         ...(activePromo ? promoFilter : { categoryId: category || undefined }),

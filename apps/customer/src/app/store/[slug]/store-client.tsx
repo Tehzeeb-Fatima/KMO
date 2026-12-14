@@ -9,7 +9,6 @@ import {
   getVendorBySlug,
   isFollowingVendor,
   listActivePromotions,
-  listPublishedProducts,
   toPricingPromotions,
   unfollowVendor,
 } from "@kmo/shared/api";
@@ -21,6 +20,7 @@ import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { StorePageSkeleton } from "@/components/page-loader";
 import { DEFAULT_VENDOR_BANNER } from "@/lib/vendor-banner";
+import { cachedProducts } from "@/lib/cached-products";
 
 type Tab = "products" | "policies" | "reviews" | "about";
 
@@ -40,7 +40,7 @@ export default function StoreClient() {
   // Same query as the Products tab, so the count and the grid share one fetch.
   const { data: vendorProducts } = useQuery({
     queryKey: ["vendor-products", vendor?.id],
-    queryFn: () => listPublishedProducts(supabase, { vendorId: vendor!.id }),
+    queryFn: () => cachedProducts({ vendorId: vendor!.id }),
     enabled: !!vendor,
   });
   const productCount = storeCards(vendorProducts).length;
@@ -269,7 +269,7 @@ function HoursPill({ onVacation, sub }: { onVacation: boolean; sub?: string }) {
 }
 
 /** Each colour with its own photo gets its own card, so the range shows at a glance. */
-function storeCards(products: Awaited<ReturnType<typeof listPublishedProducts>> | undefined) {
+function storeCards(products: Awaited<ReturnType<typeof cachedProducts>> | undefined) {
   return (products ?? []).flatMap((p) => {
     const colours = colourCards(p.product_variants, p.product_images);
     return colours.length
@@ -282,7 +282,7 @@ function ProductsTab({ vendorId }: { vendorId: string }) {
   const { t } = useLanguage();
   const { data: products, isLoading } = useQuery({
     queryKey: ["vendor-products", vendorId],
-    queryFn: () => listPublishedProducts(supabase, { vendorId }),
+    queryFn: () => cachedProducts({ vendorId }),
   });
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-store"],

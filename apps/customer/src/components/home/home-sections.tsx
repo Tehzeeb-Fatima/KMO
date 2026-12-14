@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  listPublishedProducts,
   listProductsBySlugs,
   getPlatformSettings,
   listShopCategories,
@@ -21,6 +20,7 @@ import { supabase } from "@/lib/supabase";
 import { AddToCartButton } from "@/components/product-card-actions";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { DEFAULT_VENDOR_BANNER } from "@/lib/vendor-banner";
+import { cachedProducts } from "@/lib/cached-products";
 
 const EN = {
   browse: "Browse categories",
@@ -213,7 +213,7 @@ export function BrowseCategories() {
   );
 }
 
-type Product = Awaited<ReturnType<typeof listPublishedProducts>>[number];
+type Product = Awaited<ReturnType<typeof cachedProducts>>[number];
 type Pricing = ReturnType<typeof toPricingPromotions>;
 
 function HomeCard({
@@ -275,7 +275,7 @@ function HomeCard({
           {card.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={cdnImage(card.imageUrl, 500)}
+              src={cdnImage(card.imageUrl, 400)}
               alt={card.name}
               onError={(e) => {
                 if (e.currentTarget.src !== card.imageUrl) e.currentTarget.src = card.imageUrl!;
@@ -309,7 +309,7 @@ function HomeCard({
     <div className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${className}`}>
       <Link href={card.href} className="block">
         <span className="relative block aspect-square overflow-hidden bg-surface-alt">
-          {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 500)} original={card.imageUrl} alt={card.name} /> : null}
+          {card.imageUrl ? <ProductCardImage src={cdnImage(card.imageUrl, 400)} original={card.imageUrl} alt={card.name} /> : null}
         </span>
         <span className="block px-3 pt-2.5">
           <span className="block truncate text-[14px] text-ink-dark [unicode-bidi:plaintext]">{card.name}</span>
@@ -352,7 +352,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
   const { data } = useQuery({
     queryKey: ["home-weekly"],
     queryFn: async () =>
-      uniqueByName(await listPublishedProducts(supabase, { sort: "newest", limit: 200 })).filter(
+      uniqueByName(await cachedProducts({ sort: "newest", limit: 200 })).filter(
         (p) => p.product_images.length && (p.stock_quantity === null || p.stock_quantity > 0),
       ),
   });
@@ -464,7 +464,7 @@ export function DiscountedItems({ pricing }: { pricing: Pricing }) {
   const { data } = useQuery({
     queryKey: ["home-discounted"],
     queryFn: async () =>
-      uniqueByName(await listPublishedProducts(supabase, { onSale: true, sort: "newest", limit: 500 })).filter(
+      uniqueByName(await cachedProducts({ onSale: true, sort: "newest", limit: 500 })).filter(
         (p) => p.product_images.length && (p.stock_quantity === null || p.stock_quantity > 0),
       ),
   });

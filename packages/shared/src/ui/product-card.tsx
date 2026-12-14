@@ -94,7 +94,7 @@ export function ProductCard({
         }}
       >
         {imageUrl ? (
-          <ProductCardImage src={cdnImage(imageUrl, 500)} original={imageUrl} alt={name} />
+          <ProductCardImage src={cdnImage(imageUrl, 400)} original={imageUrl} alt={name} />
         ) : null}
         {promoLabel ? (
           <span className="absolute left-2.5 top-2.5 rounded bg-accent px-[7px] py-1 text-[12px] font-bold text-white">

@@ -29,14 +29,15 @@ export function cdnImage(url: string | null | undefined, width?: number): string
   if (!url || !IMAGEKIT_URL) return url ?? undefined;
   const path = mediaPath(url);
   if (path === null) return url;
-  return `${IMAGEKIT_URL}/${path}${width ? `${path.includes("?") ? "&" : "?"}tr=w-${width}` : ""}`;
+  return `${IMAGEKIT_URL}/${path}${width ? `${path.includes("?") ? "&" : "?"}tr=w-${width},q-70` : ""}`;
 }
 
-/** A stored video (or any file) through ImageKit, unchanged in size. */
+/** A stored video (or any file), unchanged. Files on our own media server come
+ *  straight from it, so videos don't use up ImageKit's bandwidth. */
 export function cdnMedia(url: string): string;
 export function cdnMedia(url: string | null | undefined): string | undefined;
 export function cdnMedia(url: string | null | undefined): string | undefined {
-  if (!url || !IMAGEKIT_URL) return url ?? undefined;
+  if (!url || !IMAGEKIT_URL || url.startsWith(MEDIA_PREFIX)) return url ?? undefined;
   const path = mediaPath(url);
   return path === null ? url : `${IMAGEKIT_URL}/${path}`;
 }

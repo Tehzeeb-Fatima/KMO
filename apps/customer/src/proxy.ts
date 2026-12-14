@@ -10,6 +10,9 @@ const ALWAYS_ALLOWED = ["/maintenance", "/login", "/offline", "/reset-password"]
 
 const PREVIEW_COOKIE = "kmo_preview";
 
+// "Site is open" is remembered for a minute, so it isn't asked on every request.
+let openUntil = 0;
+
 export async function proxy(request: NextRequest) {
   // One address for Google: www.karachimartonline.com served the same pages
   // and was reported as duplicate content.
@@ -28,6 +31,8 @@ export async function proxy(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !anonKey) return NextResponse.next();
+
+  if (Date.now() < openUntil) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const cookieDomain = request.nextUrl.hostname.endsWith("karachimartonline.com")
@@ -52,13 +57,14 @@ export async function proxy(request: NextRequest) {
       },
     });
 
-    const { data: settings } = await supabase
+    const { data: settings, error } = await supabase
       .from("platform_settings")
       .select("maintenance_mode")
       .eq("id", true)
       .maybeSingle();
 
     if (!settings?.maintenance_mode) {
+      if (!error) openUntil = Date.now() + 60_000;
       return response;
     }
 
@@ -115,5 +121,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!api/|_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

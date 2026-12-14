@@ -15,7 +15,6 @@ import {
   removeFromWishlist,
   listProductQuestions,
   askProductQuestion,
-  listPublishedProducts,
   listActivePromotions,
   toPricingPromotions,
 } from "@kmo/shared/api";
@@ -40,6 +39,7 @@ import { ensureCustomerId } from "@/lib/ensure-customer-id";
 import { trackEvent } from "@/lib/meta-pixel";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ProductPageSkeleton } from "@/components/page-loader";
+import { cachedProducts } from "@/lib/cached-products";
 
 // Product Q&A is switched off for now; set to true to bring it back.
 const SHOW_QUESTIONS = false;
@@ -116,7 +116,7 @@ export default function ProductDetailClient({
     const photo = product.product_images
       .filter((i) => i.variant_id && ids.includes(i.variant_id))
       .sort((a, b) => a.sort_order - b.sort_order)[0];
-    if (photo) new window.Image().src = cdnImage(photo.url, 1200);
+    if (photo) new window.Image().src = cdnImage(photo.url, 1000);
   };
 
   const selectedVariant = useMemo(
@@ -227,7 +227,7 @@ export default function ProductDetailClient({
   const { data: moreFromVendor } = useQuery({
     queryKey: ["more-from-vendor", product?.vendors?.id, product?.id],
     queryFn: async () =>
-      (await listPublishedProducts(supabase, { vendorId: product!.vendors!.id, limit: 6 }))
+      (await cachedProducts({ vendorId: product!.vendors!.id, limit: 6 }))
         .filter((p) => p.id !== product!.id)
         .slice(0, 5),
     enabled: !!product?.vendors,
@@ -246,8 +246,8 @@ export default function ProductDetailClient({
         .eq("id", product!.category_id!)
         .maybeSingle();
       const pools = await Promise.all([
-        listPublishedProducts(supabase, { categoryId: product!.category_id ?? undefined, limit: 40 }),
-        cat?.parent_id ? listPublishedProducts(supabase, { categoryId: cat.parent_id, limit: 60 }) : Promise.resolve([]),
+        cachedProducts({ categoryId: product!.category_id ?? undefined, limit: 40 }),
+        cat?.parent_id ? cachedProducts({ categoryId: cat.parent_id, limit: 60 }) : Promise.resolve([]),
       ]);
       const all = uniqueByName([...pools[0], ...pools[1]]).filter((p) => !shown.has(p.id));
       const others = all.filter((p) => p.vendor_id !== product!.vendor_id);
@@ -380,7 +380,7 @@ export default function ProductDetailClient({
         <div className="lg:sticky lg:top-4">
           <div className="relative aspect-square w-full overflow-hidden rounded-[10px] border border-border bg-surface">
             <SmoothPhoto
-              url={images[activeImage] ? cdnImage(images[activeImage].url, 1200) : null}
+              url={images[activeImage] ? cdnImage(images[activeImage].url, 1000) : null}
               original={images[activeImage]?.url ?? null}
               alt={product.name}
             />
