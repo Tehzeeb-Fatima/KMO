@@ -1,4 +1,4 @@
-import { listPublishedProducts } from "@kmo/shared/api";
+import { listPublishedProducts, listPublishedProductsPage } from "@kmo/shared/api";
 import { createClient } from "@supabase/supabase-js";
 
 /** Storefront product lists, shared by every shopper for 10 minutes from
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     { auth: { persistSession: false } },
   );
   try {
-    const products = await listPublishedProducts(supabase, {
+    const filter = {
       categoryId: text("categoryId"),
       vendorId: text("vendorId"),
       search: text("search"),
@@ -27,10 +27,15 @@ export async function GET(request: Request) {
       minPrice: num("minPrice"),
       maxPrice: num("maxPrice"),
       limit: num("limit"),
-      sort: sort === "price_asc" || sort === "price_desc" || sort === "newest" ? sort : undefined,
+      sort: sort === "price_asc" || sort === "price_desc" || sort === "newest" ? (sort as "newest" | "price_asc" | "price_desc") : undefined,
       onSale: p.get("onSale") === "true",
-    });
-    return Response.json(products, {
+    };
+    // with an offset: one page of the list, for "Load more"
+    const offset = num("offset");
+    const body = offset === undefined
+      ? await listPublishedProducts(supabase, filter)
+      : await listPublishedProductsPage(supabase, filter, Math.max(0, Math.floor(offset)), 24);
+    return Response.json(body, {
       headers: { "Cache-Control": "public, max-age=60, s-maxage=600, stale-while-revalidate=3600" },
     });
   } catch {

@@ -279,10 +279,7 @@ export async function removeProductVariant(supabase: Client, id: string): Promis
   if (error) throw error;
 }
 
-/** Public catalogue browse: published products from approved vendors. */
-export async function listPublishedProducts(
-  supabase: Client,
-  filter?: {
+export type PublishedProductsFilter = {
     categoryId?: string;
     vendorId?: string;
     minPrice?: number;
@@ -295,15 +292,17 @@ export async function listPublishedProducts(
     /** Only products with their own discount ("was" price above the price). */
     onSale?: boolean;
     limit?: number;
-  },
-): Promise<ProductWithMedia[]> {
-  if (filter?.productIds && filter.productIds.length === 0) return [];
+};
 
-  // Card fields only: callers render lists. The product page loads the full
-  // product separately (getProductBySlug).
+async function publishedQuery(
+  supabase: Client,
+  select: string,
+  filter?: PublishedProductsFilter,
+  count?: "exact",
+) {
   let query = supabase
     .from("products")
-    .select(PRODUCT_CARD_SELECT)
+    .select(select, { count })
     .eq("status", "published");
 
   if (filter?.productIds) query = query.in("id", filter.productIds);
@@ -333,18 +332,76 @@ export async function listPublishedProducts(
   if (filter?.sort === "price_asc") query = query.order("price", { ascending: true });
   else if (filter?.sort === "price_desc") query = query.order("price", { ascending: false });
   else query = query.order("created_at", { ascending: false });
+  // equal prices must keep one order, or pages would repeat and skip products
+  query = query.order("id", { ascending: true });
 
   if (filter?.limit) query = query.limit(filter.limit);
 
   if (filter?.onSale) query = query.not("compare_at_price", "is", null);
 
+  // wrapped: returning the builder itself from an async function would run it
+  return { query };
+}
+
+/** a "was" price only counts as a discount when it is above the price */
+const discounted = (p: { price: number; compare_at_price: number | null }) =>
+  p.compare_at_price !== null && p.compare_at_price > p.price;
+
+/** a price sort is the shopper's choice; otherwise the best matches come first */
+const ranksSearch = (filter?: PublishedProductsFilter) =>
+  !!filter?.search && (!filter.sort || filter.sort === "newest");
+
+/** Public catalogue browse: published products from approved vendors. */
+export async function listPublishedProducts(
+  supabase: Client,
+  filter?: PublishedProductsFilter,
+): Promise<ProductWithMedia[]> {
+  if (filter?.productIds && filter.productIds.length === 0) return [];
+
+  // Card fields only: callers render lists. The product page loads the full
+  // product separately (getProductBySlug).
+  const { query } = await publishedQuery(supabase, PRODUCT_CARD_SELECT, filter);
   const { data, error } = await query;
   if (error) throw error;
   const rows = data as unknown as ProductWithMedia[];
-  // a "was" price only counts as a discount when it is above the price
-  const list = filter?.onSale ? rows.filter((p) => p.compare_at_price !== null && p.compare_at_price > p.price) : rows;
-  // a price sort is the shopper's choice; otherwise the best matches come first
-  return filter?.search && (!filter.sort || filter.sort === "newest") ? rankBySearch(list, filter.search) : list;
+  const list = filter?.onSale ? rows.filter(discounted) : rows;
+  return ranksSearch(filter) ? rankBySearch(list, filter!.search!) : list;
+}
+
+export type ProductPage = { products: ProductWithMedia[]; total: number };
+
+/** One page of the same list, with how many products there are in all. */
+export async function listPublishedProductsPage(
+  supabase: Client,
+  filter: PublishedProductsFilter,
+  offset: number,
+  size: number,
+): Promise<ProductPage> {
+  if (filter.productIds && filter.productIds.length === 0) return { products: [], total: 0 };
+
+  if (!filter.onSale && !ranksSearch(filter)) {
+    const { query } = await publishedQuery(supabase, PRODUCT_CARD_SELECT, filter, "exact");
+    const { data, error, count } = await query.range(offset, offset + size - 1);
+    // asking past the end (products removed since the last page) is just empty
+    if (error && error.code !== "PGRST103") throw error;
+    return { products: (data ?? []) as unknown as ProductWithMedia[], total: count ?? offset };
+  }
+
+  // Sale and search order need every match before a page can be cut, so read
+  // only the few fields that decide it, then the cards for this page.
+  const { query } = await publishedQuery(supabase, "id, name, brand, tags, price, compare_at_price", filter);
+  const { data, error } = await query;
+  if (error) throw error;
+  type Light = { id: string; name: string; brand: string | null; tags: string[] | null; price: number; compare_at_price: number | null };
+  let light = data as unknown as Light[];
+  if (filter.onSale) light = light.filter(discounted);
+  if (ranksSearch(filter)) light = rankBySearch(light, filter.search!);
+  const ids = light.slice(offset, offset + size).map((p) => p.id);
+  if (!ids.length) return { products: [], total: light.length };
+  const cards = await supabase.from("products").select(PRODUCT_CARD_SELECT).in("id", ids);
+  if (cards.error) throw cards.error;
+  const byId = new Map((cards.data as unknown as ProductWithMedia[]).map((p) => [p.id, p]));
+  return { products: ids.flatMap((id) => byId.get(id) ?? []), total: light.length };
 }
 
 /** Live products for a hand-picked list of slugs, as listing cards. */

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   listActivePromotions,
   listShopCategories,
@@ -18,7 +18,7 @@ import { trackEvent } from "@/lib/meta-pixel";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationTree } from "@/lib/i18n/translations";
 import { PageLoader } from "@/components/page-loader";
-import { cachedProducts } from "@/lib/cached-products";
+import { cachedProductPage } from "@/lib/cached-products";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 
@@ -112,19 +112,28 @@ function SearchPageContent() {
   const activePromo = promo ? activePromotions?.find((p) => p.id === promo) : undefined;
   const promoFilter = activePromo ? promotionProductFilter(activePromo) : {};
 
-  const { data: products, isLoading } = useQuery({
+  // 24 products at a time; "Load more" asks for the next 24.
+  const { data: pages, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["search", q, category, promo, minPrice, maxPrice, sort, onSale],
-    queryFn: () =>
-      cachedProducts({
-        onSale,
-        search: q || undefined,
-        ...(activePromo ? promoFilter : { categoryId: category || undefined }),
-        minPrice: minPrice ? Number(minPrice) : undefined,
-        maxPrice: maxPrice ? Number(maxPrice) : undefined,
-        sort,
-      }),
+    queryFn: ({ pageParam }) =>
+      cachedProductPage(
+        {
+          onSale,
+          search: q || undefined,
+          ...(activePromo ? promoFilter : { categoryId: category || undefined }),
+          minPrice: minPrice ? Number(minPrice) : undefined,
+          maxPrice: maxPrice ? Number(maxPrice) : undefined,
+          sort,
+        },
+        pageParam,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.products.length && all.length * 24 < last.total ? all.length * 24 : undefined),
     enabled: !promo || !!activePromotions,
   });
+  // a product added between two pages can push one into both
+  const products = pages && [...new Map(pages.pages.flatMap((page) => page.products).map((p) => [p.id, p])).values()];
+  const total = pages?.pages[pages.pages.length - 1]?.total ?? 0;
 
   const filterPanel = (
     <div className="flex flex-col gap-6">
@@ -319,7 +328,7 @@ function SearchPageContent() {
               {isLoading ? (
                 <span className="inline-block h-4 w-24 animate-pulse rounded bg-surface-alt align-middle" />
               ) : (
-                `${products?.length ?? 0} ${t.search.results}`
+                `${total} ${t.search.results}`
               )}
               {q ? ` ${t.search.resultsFor} "${q}"` : ""}
             </p>
@@ -399,6 +408,20 @@ function SearchPageContent() {
               </div>
             ) : null}
           </div>
+          {hasNextPage ? (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="rounded-full bg-primary px-8 py-2.5 text-[15px] font-bold text-white disabled:opacity-60"
+              >
+                {isFetchingNextPage
+                  ? locale === "ur" ? "لوڈ ہو رہا ہے…" : "Loading…"
+                  : locale === "ur" ? "مزید دیکھیں" : "Load more"}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
