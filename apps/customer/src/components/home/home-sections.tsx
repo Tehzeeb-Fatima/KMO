@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedCategories, cachedSettings, cachedShopCategories } from "@/lib/cached-public";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -101,7 +102,7 @@ const Arrow = () => (
 
 export function BrowseCategories() {
   const c = useCopy();
-  const { data: shop } = useQuery({ queryKey: ["shop-categories"], queryFn: () => listShopCategories(supabase) });
+  const { data: shop } = useQuery({ queryKey: ["shop-categories"], queryFn: () => cachedShopCategories() });
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ page: 0, pages: 1 });
 
@@ -359,7 +360,7 @@ export function DontMissThis({ banner, pricing }: { banner: BannerRow | undefine
   // links picked in Admin > Banners come first; without any, a weekly mix
   const { data: settings, isLoading: settingsLoading } = useQuery({
     queryKey: ["platform-settings"],
-    queryFn: () => getPlatformSettings(supabase),
+    queryFn: () => cachedSettings(),
   });
   const picks = (settings?.home_deal_links ?? []).flatMap(parseProductLink);
   const slugs = [...new Set(picks.map((x) => x.slug))];
@@ -460,7 +461,7 @@ export function DiscountedItems({ pricing }: { pricing: Pricing }) {
   const c = useCopy();
   const openShops = useOpenShops();
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
-  const { data: categories } = useQuery({ queryKey: ["all-categories"], queryFn: () => listCategories(supabase) });
+  const { data: categories } = useQuery({ queryKey: ["all-categories"], queryFn: () => cachedCategories() });
   const { data } = useQuery({
     queryKey: ["home-discounted"],
     queryFn: async () =>
@@ -639,7 +640,7 @@ export function FeaturedVendors() {
 /** Shown once an admin switches testimonials on and adds at least one. */
 export function Testimonials() {
   const { t } = useLanguage();
-  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
+  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => cachedSettings() });
   const enabled = settings?.show_testimonials === true;
   const { data } = useQuery({ queryKey: ["active-testimonials"], queryFn: () => listActiveTestimonials(supabase), enabled });
   if (!enabled || !data?.length) return null;

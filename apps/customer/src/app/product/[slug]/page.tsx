@@ -1,7 +1,7 @@
 import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { cachedServerSupabase } from "@/lib/server-cache";
 import { getProductBySlug } from "@kmo/shared/api";
 import { mainImageUrl } from "@kmo/shared/lib";
 import ProductDetailClient from "./product-detail-client";
@@ -10,10 +10,7 @@ const SITE_URL = "https://karachimartonline.com";
 
 /** One fetch per request, shared by the metadata and the page. */
 const fetchProduct = cache(async (slug: string) => {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  );
+  const supabase = cachedServerSupabase();
   try {
     return await getProductBySlug(supabase, slug);
   } catch {

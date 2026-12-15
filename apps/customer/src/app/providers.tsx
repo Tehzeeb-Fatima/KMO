@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedSettings } from "@/lib/cached-public";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -40,7 +41,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 function SaleTagFromSettings({ children }: { children: React.ReactNode }) {
   const { data: settings } = useQuery({
     queryKey: ["platform-settings"],
-    queryFn: () => getPlatformSettings(supabase),
+    queryFn: () => cachedSettings(),
   });
   const tag = settings?.product_discounts_enabled ? (settings.sale_tag_text ?? null) : null;
   return <SaleTagProvider tag={tag}>{children}</SaleTagProvider>;

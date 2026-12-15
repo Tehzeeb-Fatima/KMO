@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedSettings } from "@/lib/cached-public";
 import { useQuery } from "@tanstack/react-query";
 import { getPlatformSettings } from "@kmo/shared/api";
 import { supabase } from "@/lib/supabase";
@@ -33,7 +34,7 @@ export function VendorAgreementContent() {
   const { t } = useLanguage();
   const { data: settings, isLoading } = useQuery({
     queryKey: ["platform-settings-public"],
-    queryFn: () => getPlatformSettings(supabase),
+    queryFn: () => cachedSettings(),
   });
 
   const blocks = settings ? parseBody(settings.vendor_agreement_body) : [];

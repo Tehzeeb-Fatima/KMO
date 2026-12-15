@@ -132,8 +132,10 @@ function CheckoutContent() {
   const selectedAddress = usingNewAddress ? null : (addresses?.find((a) => a.id === effectiveAddressId) ?? null);
   const vendorIds = Array.from(new Set(items?.map((i) => i.products.vendor_id) ?? []));
 
+  // Its own live read (not the storefront's 5-minute cached settings), so the
+  // delivery charges shown here always match what place_order charges.
   const { data: platformSettings } = useQuery({
-    queryKey: ["platform-settings"],
+    queryKey: ["platform-settings-live"],
     queryFn: () => getPlatformSettings(supabase),
   });
   // The city delivery is priced for: the chosen saved address, else the city

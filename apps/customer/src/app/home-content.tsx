@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedPromotions } from "@/lib/cached-public";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ export function HomeContent() {
   const { data: banners } = useQuery({ queryKey: ["active-banners"], queryFn: () => listActiveBanners(supabase) });
   const { data: promotions } = useQuery({
     queryKey: ["active-promotions-pricing"],
-    queryFn: () => listActivePromotions(supabase, 100),
+    queryFn: () => cachedPromotions(100),
   });
   const pricing = toPricingPromotions(promotions ?? []);
 

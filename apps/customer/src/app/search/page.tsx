@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedPromotions, cachedShopCategories } from "@/lib/cached-public";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -75,7 +76,7 @@ function SearchPageContent() {
   // Storefront list: empty categories are hidden until they get products.
   const { data: categories } = useQuery({
     queryKey: ["shop-categories"],
-    queryFn: () => listShopCategories(supabase),
+    queryFn: () => cachedShopCategories(),
   });
 
   // The main category being browsed (directly or via one of its
@@ -106,7 +107,7 @@ function SearchPageContent() {
 
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-search"],
-    queryFn: () => listActivePromotions(supabase, 100),
+    queryFn: () => cachedPromotions(100),
   });
   const pricingPromotions = toPricingPromotions(activePromotions ?? []);
   const activePromo = promo ? activePromotions?.find((p) => p.id === promo) : undefined;

@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedSettings } from "@/lib/cached-public";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,7 +171,7 @@ function PointsContent() {
 
 function Milestones({ loyalty }: { loyalty: MyLoyalty }) {
   const { t } = useLanguage();
-  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
+  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => cachedSettings() });
   const tiers = normalizeSpendTiers(settings?.loyalty_spend_tiers);
   if (!tiers.length) return null;
   const spend = loyalty.lifetime_spend;

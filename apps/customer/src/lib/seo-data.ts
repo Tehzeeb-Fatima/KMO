@@ -1,15 +1,14 @@
 import { cache } from "react";
-import { createClient } from "@supabase/supabase-js";
-import { listActivePromotions, listPublishedProducts, toPricingPromotions } from "@kmo/shared/api";
+import { cachedActivePromotions, cachedServerSupabase } from "./server-cache";
+import { listPublishedProducts, toPricingPromotions } from "@kmo/shared/api";
 import type { ProductWithMedia } from "@kmo/shared/api";
 import { cardPricing, listingCards } from "@kmo/shared/lib";
 import type { LandingPage } from "./seo-pages";
 
-/** Read-only client for server-rendered pages (public data only). */
+/** Read-only client for server-rendered pages (public data only); each read
+ *  is reused for 5 minutes across visitors (see server-cache). */
 export function serverSupabase() {
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false },
-  });
+  return cachedServerSupabase();
 }
 
 export interface CategoryRecord {
@@ -54,8 +53,7 @@ export interface GridProduct {
 }
 
 async function toGridProducts(products: ProductWithMedia[]): Promise<GridProduct[]> {
-  const supabase = serverSupabase();
-  const promotions = toPricingPromotions(await listActivePromotions(supabase, 100).catch(() => []));
+  const promotions = toPricingPromotions(await cachedActivePromotions(100).catch(() => []));
   return products.flatMap((p) => listingCards(p).map((card) => ({ p, card }))).map(({ p, card }) => {
     const cp = cardPricing(
       { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },

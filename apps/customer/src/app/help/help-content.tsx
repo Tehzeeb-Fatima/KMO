@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedSettings } from "@/lib/cached-public";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -96,7 +97,7 @@ export function HelpContent() {
   const { locale } = useLanguage();
   const c = locale === "ur" ? UR : EN;
   const [topic, setTopic] = useState<Topic | null>(null);
-  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
+  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => cachedSettings() });
   const number = settings?.whatsapp_number?.replace(/[^\d]/g, "") || DEFAULT_NUMBER;
 
   function openWhatsApp(lines: string[]) {

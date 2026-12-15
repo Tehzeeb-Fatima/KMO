@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { createClient } from "@supabase/supabase-js";
+import { cachedServerSupabase } from "@/lib/server-cache";
 import { LANDING_PAGES } from "@/lib/seo-pages";
 
 const BASE_URL = "https://karachimartonline.com";
@@ -22,10 +22,7 @@ const STATIC_PAGES = [
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  );
+  const supabase = cachedServerSupabase();
 
   // Only live products, and only stores and categories that have them —
   // empty pages waste Google's crawl and look thin.

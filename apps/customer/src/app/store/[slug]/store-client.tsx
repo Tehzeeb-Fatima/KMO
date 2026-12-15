@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedPromotions } from "@/lib/cached-public";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -293,7 +294,7 @@ function ProductsTab({ vendorId }: { vendorId: string }) {
   const { products, total, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useVendorProducts(vendorId);
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-store"],
-    queryFn: () => listActivePromotions(supabase, 100),
+    queryFn: () => cachedPromotions(100),
   });
   const pricingPromotions = toPricingPromotions(activePromotions ?? []);
   const cards = storeCards(products);

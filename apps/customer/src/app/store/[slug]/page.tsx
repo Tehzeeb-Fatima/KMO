@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { cachedServerSupabase } from "@/lib/server-cache";
 import StoreClient from "./store-client";
 
 async function fetchSeoData(slug: string) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  );
+  const supabase = cachedServerSupabase();
   const { data, error } = await supabase
     .from("vendors")
     .select("id, store_name, description, cover_url, logo_url")

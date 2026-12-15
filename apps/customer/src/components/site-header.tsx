@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedShopCategories } from "@/lib/cached-public";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ export function SiteHeader() {
   });
   const { data: categories } = useQuery({
     queryKey: ["shop-categories"],
-    queryFn: () => listShopCategories(supabase),
+    queryFn: () => cachedShopCategories(),
   });
 
   const cartCount = cartItems?.reduce((sum, i) => sum + i.quantity, 0) ?? 0;

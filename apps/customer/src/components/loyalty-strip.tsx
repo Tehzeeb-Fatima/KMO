@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedSettings } from "@/lib/cached-public";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Gift } from "lucide-react";
@@ -17,7 +18,7 @@ export function LoyaltyStrip() {
 
   const { data: settings } = useQuery({
     queryKey: ["platform-settings"],
-    queryFn: () => getPlatformSettings(supabase),
+    queryFn: () => cachedSettings(),
     enabled: loggedIn,
   });
   const tiers = normalizeSpendTiers(settings?.loyalty_spend_tiers);

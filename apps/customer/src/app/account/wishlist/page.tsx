@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedPromotions } from "@/lib/cached-public";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ function WishlistContent() {
   });
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-wishlist"],
-    queryFn: () => listActivePromotions(supabase, 100),
+    queryFn: () => cachedPromotions(100),
   });
   const pricingPromotions = toPricingPromotions(activePromotions ?? []);
 

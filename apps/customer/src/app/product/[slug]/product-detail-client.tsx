@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedPromotions } from "@/lib/cached-public";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -64,7 +65,7 @@ export default function ProductDetailClient({
 
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-pdp"],
-    queryFn: () => listActivePromotions(supabase, 100),
+    queryFn: () => cachedPromotions(100),
   });
 
   // [["Colour", ["Ivory","Mint"]], ["Size", ["M","L"]]] — a row can hold one
