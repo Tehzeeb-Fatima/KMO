@@ -5,8 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
 // the admin needs /login to sign in and unlock the rest of the site, and
 // /maintenance itself must never redirect to itself.
 // /reset-password is where invited vendors set their first password, so it
-// can't be blocked either.
-const ALWAYS_ALLOWED = ["/maintenance", "/login", "/offline", "/reset-password"];
+// can't be blocked either. The service worker and app manifest must load too,
+// or installed apps break while the site is in maintenance.
+const ALWAYS_ALLOWED = ["/maintenance", "/login", "/offline", "/reset-password", "/sw.js", "/manifest.webmanifest"];
 
 const PREVIEW_COOKIE = "kmo_preview";
 

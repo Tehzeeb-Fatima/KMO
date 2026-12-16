@@ -612,10 +612,18 @@ export function FeaturedVendors() {
   return (
     <section id="featured-vendors" className={`${SECTION} pb-10 sm:pb-14`}>
       <h2 className={`${HEADING} mb-4 sm:mb-5`}>{c.vendors}</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {featuredFirst(vendors).slice(0, 12).map((v) => (
-          <Link key={v.id} href={`/store/${v.slug}`} className="min-w-0 overflow-hidden rounded-xl border border-border bg-white transition-shadow hover:shadow-[0_14px_28px_-12px_rgba(74,34,102,0.45)]">
-            <span className="block h-[90px] bg-surface-alt bg-cover bg-center sm:h-[110px]" style={{ backgroundImage: `url(${cdnImage(v.cover_url, 800) ?? DEFAULT_VENDOR_BANNER})` }} />
+      {/* banners are wide strips (mostly 5:1), so cards are one per row on phones; 6 there, 12 on bigger screens */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        {featuredFirst(vendors).slice(0, 12).map((v, i) => {
+          const cover = cdnImage(v.cover_url, 800) ?? DEFAULT_VENDOR_BANNER;
+          return (
+          <Link key={v.id} href={`/store/${v.slug}`} className={`min-w-0 overflow-hidden rounded-xl border border-border bg-white transition-shadow hover:shadow-[0_14px_28px_-12px_rgba(74,34,102,0.45)] ${i >= 6 ? "max-sm:hidden" : ""}`}>
+            {/* the whole banner, never cropped; a blurred copy fills any space around it */}
+            <span className="relative block aspect-[4/1] overflow-hidden bg-surface-alt">
+              <span aria-hidden="true" className="absolute inset-0 scale-110 bg-cover bg-center opacity-60 blur-lg" style={{ backgroundImage: `url(${cover})` }} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
+            </span>
             <span className="block px-3 py-3.5 sm:px-4">
               <span className="block truncate font-bold text-ink-dark">{v.store_name}</span>
               <span className="mt-3 flex items-center justify-between gap-2 text-[14px]">
@@ -626,7 +634,8 @@ export function FeaturedVendors() {
               </span>
             </span>
           </Link>
-        ))}
+          );
+        })}
       </div>
       <div className="mt-6 flex justify-center sm:mt-9">
         <Link href="/vendors" className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-extrabold text-white shadow-[0_8px_20px_rgba(196,85,47,0.32)] sm:w-[480px] sm:text-[17px]">
