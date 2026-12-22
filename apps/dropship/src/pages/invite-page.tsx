@@ -10,6 +10,7 @@ const card = "flex flex-col gap-3 rounded-xl border border-border bg-surface p-5
 export function InvitePage() {
   const q = useQuery({ queryKey: ["dropship-referral"], queryFn: () => getMyReferral(supabase) });
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const r = q.data;
   if (q.isLoading) return <p className="text-sm text-muted">Loading…</p>;
   if (!r) return <p className="text-sm text-muted">Not available.</p>;
@@ -28,6 +29,23 @@ export function InvitePage() {
         )}
         <p className="text-[12px] text-muted">Your invite code</p>
         <p className="text-[30px] font-extrabold tracking-[0.25em] text-primary">{r.code}</p>
+        <p className="text-[12px] text-muted">Your invite link</p>
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-alt p-1.5 pl-3">
+          <input
+            readOnly
+            value={signup}
+            onFocus={(e) => e.currentTarget.select()}
+            aria-label="Your invite link"
+            className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard.writeText(signup).then(() => { setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); })}
+            className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-[12.5px] font-bold text-white"
+          >
+            {linkCopied ? "Copied ✓" : "Copy link"}
+          </button>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
