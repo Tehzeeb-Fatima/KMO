@@ -1,3 +1,4 @@
+import { DropshipDeliveryRates } from "../components/dropship-delivery-rates";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -301,6 +302,7 @@ export function DropshipGrowthPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Dropship growth</h1>
+      <DropshipDeliveryRates />
       <LevelsBox />
       <LeaderboardBox />
       <CollectionsBox />

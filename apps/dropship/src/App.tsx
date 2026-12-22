@@ -1,3 +1,4 @@
+import { RatesPage } from "./pages/rates-page";
 import { StorePage } from "./pages/store-page";
 import { RewardsPage } from "./pages/rewards-page";
 import { InvitePage } from "./pages/invite-page";
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="store" element={<StorePage />} />
         <Route path="rewards" element={<RewardsPage />} />
         <Route path="invite" element={<InvitePage />} />
+        <Route path="rates" element={<RatesPage />} />
         <Route path="*" element={<CatalogPage />} />
       </Route>
     </Routes>

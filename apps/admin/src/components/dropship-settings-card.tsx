@@ -111,7 +111,7 @@ export function DropshipSettingsCard() {
           <input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} className={input} />
         </label>
         <label className="flex flex-col gap-1 text-[13px] font-semibold text-ink">
-          Delivery charge per order (Rs.)
+          Delivery charge if no city rate (Rs.)
           <input inputMode="numeric" value={deliveryFee} onChange={(e) => setDeliveryFee(e.target.value)} className={input} />
         </label>
         <label className="flex flex-col gap-1 text-[13px] font-semibold text-ink">

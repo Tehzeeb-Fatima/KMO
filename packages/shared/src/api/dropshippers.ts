@@ -691,3 +691,61 @@ export async function getMyReferral(supabase: Client): Promise<MyReferral | null
   if (error) throw error;
   return (data ?? null) as MyReferral | null;
 }
+
+// ---- delivery by city and weight ----
+
+export interface DropshipDeliveryRate {
+  id: string;
+  city: string;
+  /** The fee covers parcels up to this many kg. */
+  base_kg: number;
+  fee: number;
+  /** Added for every started kg above base_kg; 0 = a fixed fee. */
+  per_kg: number;
+}
+
+/** KMO's delivery rates for dropship orders. "Other" covers cities without their own row. */
+export async function listDropshipDeliveryRates(supabase: Client): Promise<DropshipDeliveryRate[]> {
+  const { data, error } = await supabase.from("dropship_delivery_rates" as never).select("id, city, base_kg, fee, per_kg");
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as DropshipDeliveryRate[];
+  const other = (r: DropshipDeliveryRate) => r.city.trim().toLowerCase() === "other";
+  return rows.sort((a, b) => Number(other(a)) - Number(other(b)) || a.city.localeCompare(b.city));
+}
+
+export async function adminSaveDropshipDeliveryRate(
+  supabase: Client,
+  rate: Omit<DropshipDeliveryRate, "id"> & { id?: string },
+): Promise<void> {
+  const row = { city: rate.city.trim(), base_kg: rate.base_kg, fee: rate.fee, per_kg: rate.per_kg };
+  const { error } = rate.id
+    ? await supabase.from("dropship_delivery_rates" as never).update(row as never).eq("id", rate.id)
+    : await supabase.from("dropship_delivery_rates" as never).insert(row as never);
+  if (error) throw error;
+}
+
+export async function adminDeleteDropshipDeliveryRate(supabase: Client, id: string): Promise<void> {
+  const { error } = await supabase.from("dropship_delivery_rates" as never).delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** The delivery KMO will charge the signed-in dropshipper for these items to this city (same rules as the order). */
+export async function getMyDeliveryQuote(
+  supabase: Client,
+  city: string,
+  items: { product_id: string; quantity: number }[],
+): Promise<number> {
+  const { data, error } = await supabase.rpc("my_dropship_delivery_quote" as never, {
+    p_city: city,
+    p_items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
+  } as never);
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/** A rate in words, e.g. "Rs. 200 up to 1 kg, then Rs. 80 per extra kg". */
+export function describeDeliveryRate(r: Pick<DropshipDeliveryRate, "base_kg" | "fee" | "per_kg">): string {
+  const fee = `Rs. ${Math.round(Number(r.fee)).toLocaleString()}`;
+  if (!(Number(r.per_kg) > 0)) return `${fee} per order`;
+  return `${fee} up to ${Number(r.base_kg)} kg, then Rs. ${Math.round(Number(r.per_kg)).toLocaleString()} per extra kg`;
+}

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@kmo/shared/auth";
-import { dropshipOrderMoney, getMyDropshipRates, getMyDropshipper, placeDropshipOrder, setDropshipShipAs } from "@kmo/shared/api";
+import { dropshipOrderMoney, getMyDeliveryQuote, getMyDropshipRates, getMyDropshipper, placeDropshipOrder, setDropshipShipAs } from "@kmo/shared/api";
 import { supabase } from "../lib/supabase";
 import { rs } from "../lib/format";
 import { clearDraft, removeDraftLine, updateDraftLine, useDraftOrder } from "../lib/draft-order";
@@ -38,6 +38,14 @@ export function NewOrderPage() {
   const ship = shipAs ?? defShip;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // KMO's delivery for this city and these items' weight (the same rules the order uses).
+  const quoteItems = lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity }));
+  const { data: quotedFee } = useQuery({
+    queryKey: ["my-delivery-quote", city.trim().toLowerCase(), quoteItems],
+    queryFn: () => getMyDeliveryQuote(supabase, city.trim(), quoteItems),
+    enabled: !!me && lines.length > 0 && city.trim().length > 1,
+    staleTime: 60_000,
+  });
 
   if (lines.length === 0) {
     return (
@@ -49,7 +57,7 @@ export function NewOrderPage() {
   }
 
   const cd = Math.max(0, Number(custDelivery) || 0);
-  const money = rates ? dropshipOrderMoney(lines, cd, rates, method) : null;
+  const money = rates ? dropshipOrderMoney(lines, cd, quotedFee == null ? rates : { ...rates, deliveryFee: quotedFee }, method) : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
