@@ -13,7 +13,8 @@ const SOCIAL_LINKS = [
 const VENDOR_URL = process.env.NEXT_PUBLIC_VENDOR_URL ?? "https://vendor.karachimartonline.com";
 
 export function SiteFooter() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const ur = locale === "ur";
 
   const columns = [
     {
@@ -95,6 +96,19 @@ export function SiteFooter() {
               </a>
             ))}
           </div>
+          <a
+            href="/app/karachi-mart.apk"
+            download="Karachi-Mart.apk"
+            className="mt-2 flex w-fit items-center gap-3 rounded-xl bg-black px-4 py-2.5 text-white ring-1 ring-white/25 transition-colors hover:bg-[#1a1a1a]"
+          >
+            <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="#3DDC84" aria-hidden="true">
+              <path d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.87 3.23a11.4 11.4 0 0 0-9.82 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+            </svg>
+            <span className="flex flex-col leading-tight">
+              <span className="text-[11px] text-white/75">{ur ? "اینڈرائیڈ ایپ" : "Android app"}</span>
+              <span className="text-[15px] font-bold">{ur ? "ایپ ڈاؤن لوڈ کریں" : "Download the app"}</span>
+            </span>
+          </a>
         </div>
 
         {columns.map((col) => (

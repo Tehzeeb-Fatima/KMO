@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // exist, so search engines never see the same policy twice.
   // Basic browser protections: no framing by other sites, no MIME sniffing.
   async headers() {
-    return [{ source: "/:path*", headers: [{"key": "X-Frame-Options", "value": "DENY"}, {"key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"}, {"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}, {"key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(self), payment=()"}] }];
+    return [{ source: "/app/:file*.apk", headers: [{ key: "Content-Type", value: "application/vnd.android.package-archive" }, { key: "Content-Disposition", value: "attachment; filename=\"Karachi-Mart.apk\"" }] }, { source: "/:path*", headers: [{"key": "X-Frame-Options", "value": "DENY"}, {"key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"}, {"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}, {"key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(self), payment=()"}] }];
   },
   async redirects() {
     return [
