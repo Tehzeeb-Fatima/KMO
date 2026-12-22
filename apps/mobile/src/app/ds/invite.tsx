@@ -14,8 +14,9 @@ export default function DsInvite() {
   const toast = useToast();
   const q = useQuery({ queryKey: ["dropship-referral"], queryFn: () => getMyReferral(supabase) });
   const r = q.data;
+  const link = r ? `https://dropship.karachimartonline.com/signup?ref=${r.code}` : "";
   const msg = r
-    ? t("Earn with me on KMO: sell products on WhatsApp at your own price, no stock needed. Get the KMO app, choose Dropshipper, and write my invite code: {c}", { c: r.code })
+    ? t("Earn with me on KMO: sell products on WhatsApp at your own price, no stock needed. Get the KMO app, choose Dropshipper, and write my invite code: {c}", { c: r.code }) + `\n${link}`
     : "";
 
   return (
@@ -30,6 +31,9 @@ export default function DsInvite() {
             )}
             <T z={13} c={C.mut}>{t("Your invite code")}</T>
             <T w="x" z={32} selectable style={{ letterSpacing: 4 }}>{r.code}</T>
+            <T z={13} c={C.mut}>{t("Your invite link")}</T>
+            <T z={13} selectable>{link}</T>
+            <Btn kind="soft" icon="copy" label={t("Copy link")} onPress={() => void Clipboard.setStringAsync(link).then(() => toast(t("Copied")))} style={{ minHeight: 44 }} />
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Btn kind="soft" icon="copy" label={t("Copy")} onPress={() => void Clipboard.setStringAsync(msg).then(() => toast(t("Copied")))} style={{ flex: 1, minHeight: 48 }} />
               <Btn icon="chat" label={t("Send on WhatsApp")} onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`)} style={{ flex: 1, minHeight: 48 }} />

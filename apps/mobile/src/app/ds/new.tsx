@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { dropshipOrderMoney, placeDropshipOrder, setDropshipShipAs } from "@kmo/shared/api";
+import { dropshipOrderMoney, getMyDeliveryQuote, placeDropshipOrder, setDropshipShipAs } from "@kmo/shared/api";
 import { clearDraft, dropDraft, editDraft, useDraft } from "@/lib/draft-order";
 import { useMe, useRates } from "@/lib/dropship";
 import { friendlyError } from "@/lib/friendly-error";
@@ -35,7 +35,16 @@ export default function DsNewOrder() {
   const sender = shipAs ?? me?.ship_as_default ?? "kmo";
 
   const charge = way === "cod" ? Number(ship) || 0 : 0;
-  const m = rates.data ? dropshipOrderMoney(lines, charge, rates.data, way) : null;
+  // KMO's delivery for this city and these items' weight (the same rules the order uses).
+  const quoteItems = lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity }));
+  const quote = useQuery({
+    queryKey: ["my-delivery-quote", who.city.trim().toLowerCase(), quoteItems],
+    queryFn: () => getMyDeliveryQuote(supabase, who.city.trim(), quoteItems),
+    enabled: !!me && lines.length > 0 && who.city.trim().length > 1,
+    staleTime: 60_000,
+  });
+  const kmoRates = rates.data && quote.data != null ? { ...rates.data, deliveryFee: quote.data } : rates.data;
+  const m = kmoRates ? dropshipOrderMoney(lines, charge, kmoRates, way) : null;
   const below = lines.some((l) => !(l.sell_price >= l.dropship_price));
   const send = useMutation({
     mutationFn: () =>
@@ -100,7 +109,7 @@ export default function DsNewOrder() {
         <Option first on={way === "cod"} label={t("Cash on delivery")} text={t("The courier takes the money from your customer")} onPress={() => setWay("cod")} />
         <Option on={way === "advance"} label={t("Your customer already paid you")} text={t("You send KMO its part first")} onPress={() => setWay("advance")} />
         {way === "cod" ? <View style={{ marginTop: 10 }}><Field label={t("Delivery you charge your customer (Rs.)")} placeholder="0" keyboardType="numeric" value={ship} onChangeText={(x) => setShip(numeric(x))} /></View> : null}
-        {way === "cod" && rates.data ? <View style={{ marginTop: 10 }}><FreeDelivery free={!(rates.data.deliveryFee > 0)} charge={charge} /></View> : null}
+        {way === "cod" && rates.data ? <View style={{ marginTop: 10 }}><FreeDelivery free={!((kmoRates?.deliveryFee ?? 0) > 0)} charge={charge} /></View> : null}
       </Box>
       <Box title={t("Your money")}>
         {m && rates.data ? (

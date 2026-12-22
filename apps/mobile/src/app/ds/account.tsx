@@ -35,6 +35,7 @@ export default function DsAccount() {
       <Box style={{ paddingVertical: 6 }}>
         <MenuRow first icon="store" label={t("My store")} sub={me?.store_on && me.store_slug ? t("Your link is on") : t("Your own page with your prices")} onPress={() => router.push("/ds/store")} />
         <MenuRow icon="star" label={t("Rewards")} sub={t("Your level and the weekly top sellers")} onPress={() => router.push("/ds/rewards")} />
+        <MenuRow icon="pct" label={t("KMO charges")} sub={t("Commission and delivery by city and weight")} onPress={() => router.push("/ds/charges")} />
         <MenuRow icon="star" label={t("Invite and earn")} sub={t("Bring a friend, get a bonus on their sales")} onPress={() => router.push("/ds/invite")} />
         <MenuRow icon="user" label={t("My details")} sub={t("Name, phone and city")} onPress={() => router.push("/ds/details")} />
         <MenuRow icon="wallet" label={t("Payment account")} sub={t("Where KMO sends your profit")} onPress={() => router.push("/ds/payout")} />

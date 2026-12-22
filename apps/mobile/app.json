@@ -3,14 +3,14 @@
     "name": "Karachi Mart Online",
     "slug": "kmo-customer",
     "scheme": "kmo",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "platforms": ["android", "web"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.karachimartonline.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "softwareKeyboardLayoutMode": "resize",
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": { "foregroundImage": "./assets/adaptive.png", "backgroundColor": "#ffffff" }
