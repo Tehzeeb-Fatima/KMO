@@ -7,6 +7,32 @@ type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
 type VendorUpdate = Database["public"]["Tables"]["vendors"]["Update"];
 type VendorInsert = Database["public"]["Tables"]["vendors"]["Insert"];
 
+type ContactRow = { vendor_id: string; phone: string | null; address: string | null };
+
+/** Phone and address live in `vendor_contacts`, readable only by the store's
+ *  owner, admin and staff; for anyone else this returns the rows unchanged
+ *  (both fields empty). */
+export async function withVendorContacts<T extends { id: string; phone?: string | null; address?: string | null }>(
+  supabase: Client,
+  rows: T[],
+): Promise<T[]> {
+  if (!rows.length) return rows;
+  const { data } = await (supabase as unknown as SupabaseClient)
+    .from("vendor_contacts")
+    .select("vendor_id, phone, address")
+    .in("vendor_id", rows.map((r) => r.id));
+  const byId = new Map(((data ?? []) as ContactRow[]).map((c) => [c.vendor_id, c]));
+  return rows.map((r) => {
+    const c = byId.get(r.id);
+    return c ? { ...r, phone: c.phone ?? r.phone ?? null, address: c.address ?? r.address ?? null } : r;
+  });
+}
+
+async function withContact<T extends { id: string } | null>(supabase: Client, row: T): Promise<T> {
+  if (!row) return row;
+  return (await withVendorContacts(supabase, [row as { id: string }]))[0] as T;
+}
+
 /** The signed-in vendor's own store row (owner_id = current user).
  *
  * Filters explicitly by owner_id rather than relying on RLS alone: the
@@ -26,7 +52,7 @@ export async function getMyVendor(supabase: Client): Promise<VendorRow | null> {
     .eq("owner_id", user.id)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  return withContact(supabase, data);
 }
 
 export async function createVendor(
@@ -54,7 +80,7 @@ export async function updateMyVendor(
     .select("*")
     .single();
   if (error) throw error;
-  return data;
+  return withContact(supabase, data);
 }
 
 /** Public storefront lookup — RLS only allows approved, non-suspended rows through. */
@@ -83,7 +109,7 @@ export async function listVendors(
   if (filter?.search) query = query.ilike("store_name", `%${filter.search}%`);
   const { data, error } = await query;
   if (error) throw error;
-  return data;
+  return withVendorContacts(supabase, data);
 }
 
 /** Storefront list: approved vendors with at least one live product. A new
@@ -113,7 +139,7 @@ export async function getVendorById(
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  return withContact(supabase, data);
 }
 
 /**

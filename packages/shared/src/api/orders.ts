@@ -1,3 +1,4 @@
+import { withVendorContacts } from "./vendors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, OrderStatus, PaymentMethod, ReturnStatus } from "../types";
 import { functionError } from "./function-error";
@@ -135,7 +136,11 @@ export async function listAllOrders(supabase: Client): Promise<AdminOrderRow[]> 
     .select("*, order_items(*), vendors(store_name, owner_id, phone), profiles(full_name), returns(id, order_item_id, status, reason, photos, created_at)")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data as unknown as AdminOrderRow[];
+  const rows = data as unknown as AdminOrderRow[];
+  const ids = [...new Set(rows.map((r) => r.vendor_id).filter(Boolean))] as string[];
+  const contacts = await withVendorContacts(supabase, ids.map((id) => ({ id, phone: null as string | null })));
+  const phone = new Map(contacts.map((c) => [c.id, c.phone]));
+  return rows.map((r) => (r.vendors ? { ...r, vendors: { ...r.vendors, phone: phone.get(r.vendor_id as string) ?? r.vendors.phone } } : r));
 }
 
 export async function updateOrderStatus(

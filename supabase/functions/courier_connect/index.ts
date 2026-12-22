@@ -67,6 +67,8 @@ async function handle(req: Request): Promise<Response> {
     .maybeSingle();
   if (!vendor) return json({ error: "No vendor account found for this user" }, 403);
   if (vendor.courier_connected) return json({ connected: true }, 200);
+  const { data: contact } = await admin.from("vendor_contacts").select("phone").eq("vendor_id", vendor.id).maybeSingle();
+  const vendorPhone = contact?.phone ?? vendor.phone;
 
   const { data: account } = await admin
     .from("vendor_courier_accounts")
@@ -107,7 +109,7 @@ async function handle(req: Request): Promise<Response> {
         password,
         companyName: vendor.store_name,
         contactPerson: profile?.full_name || vendor.store_name,
-        phone: vendor.phone || undefined,
+        phone: vendorPhone || undefined,
       }),
     });
     if (!registerRes.ok) {

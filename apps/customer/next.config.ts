@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.9", "192.168.5.115"],
   // Common policy URLs (e.g. asked for by Meta) point to the pages that already
   // exist, so search engines never see the same policy twice.
+  // Basic browser protections: no framing by other sites, no MIME sniffing.
+  async headers() {
+    return [{ source: "/:path*", headers: [{"key": "X-Frame-Options", "value": "DENY"}, {"key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"}, {"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}, {"key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(self), payment=()"}] }];
+  },
   async redirects() {
     return [
       { source: "/privacy-policy", destination: "/privacy", permanent: true },
