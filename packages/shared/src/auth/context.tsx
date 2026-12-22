@@ -35,12 +35,36 @@ export function AuthProvider({ supabase, children }: AuthProviderProps) {
 
   const fetchProfile = React.useCallback(
     async (userId: string) => {
-      const { data } = await supabase
+      const cacheKey = `kmo-profile:${userId}`;
+      const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
         .single();
-      setProfile((data as unknown as Profile) ?? null);
+      if (data) {
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(data));
+        } catch {
+          // storage full or blocked: offline fallback just won't be there
+        }
+        setProfile(data as unknown as Profile);
+        return;
+      }
+      // No connection (e.g. the price app used in a shop): show the menu from
+      // the last known profile. Every write is still checked by the server.
+      const offline = error && (typeof navigator === "undefined" || !navigator.onLine || /fetch|network/i.test(error.message));
+      if (offline) {
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            setProfile(JSON.parse(cached) as Profile);
+            return;
+          }
+        } catch {
+          // fall through
+        }
+      }
+      setProfile(null);
     },
     [supabase],
   );
@@ -79,11 +103,16 @@ export function AuthProvider({ supabase, children }: AuthProviderProps) {
   }, [supabase, fetchProfile]);
 
   const signOut = React.useCallback(async () => {
+    try {
+      if (user) localStorage.removeItem(`kmo-profile:${user.id}`);
+    } catch {
+      // ignore
+    }
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
     setProfile(null);
-  }, [supabase]);
+  }, [supabase, user]);
 
   const refreshProfile = React.useCallback(async () => {
     if (user) await fetchProfile(user.id);

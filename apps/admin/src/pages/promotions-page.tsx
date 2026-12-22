@@ -73,7 +73,7 @@ export function PromotionsPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <p className="text-[13px] text-muted">
-          Deals shown on the homepage with a live countdown.
+          The first live promotion shows on the homepage, above &ldquo;Don&rsquo;t Miss This&rdquo;, with a countdown. Pause it to take it off.
         </p>
         <div className="flex-1" />
         <button

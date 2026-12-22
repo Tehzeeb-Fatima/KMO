@@ -8,19 +8,23 @@ import {
   createProductVariant,
   deleteProductPermanently,
   getMyVendor,
+  dropshipError,
+  EMPTY_DROPSHIP,
+  getProductDropship,
   getProductPurchasePrice,
   listCategories,
   listMyProducts,
   listVendorCategories,
   removeProductImage,
   removeProductVariant,
+  setProductDropship,
   setProductPurchasePrice,
   updateProduct,
   uploadProductImage,
 } from "@kmo/shared/api";
 import type { ProductStatus } from "@kmo/shared/types";
-import { categoryMatchesSearch, categoryPath, isColourOption, mainImageUrl, OPTION_SEPARATOR, splitSizes, suggestCategories, variantLabel, variantOptions } from "@kmo/shared/lib";
-import { BulkUploadProducts, ConfirmDialog, ProductVideoField } from "@kmo/shared/ui";
+import { categoryMatchesSearch, categoryPath, isColourOption, mainImageUrl, OPTION_SEPARATOR, productMatchesSearch, splitSizes, suggestCategories, variantLabel, variantOptions } from "@kmo/shared/lib";
+import { BulkUploadProducts, ConfirmDialog, DropshipFields, ProductVideoField } from "@kmo/shared/ui";
 import { supabase } from "../lib/supabase";
 
 const STATUS_TABS: { label: string; value: ProductStatus | "all" }[] = [
@@ -118,7 +122,7 @@ function ProductsList({
       ) {
         return false;
       }
-      if (search.trim() && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (!productMatchesSearch(p, search)) return false;
       return true;
     });
   }, [products, allCategories, statusFilter, categoryFilter, search]);
@@ -209,7 +213,9 @@ function ProductsList({
 
       <div className="mb-[18px] flex flex-wrap items-center gap-2.5 sm:gap-3">
         <input
-          placeholder="Search your products…"
+          type="search"
+          aria-label="Search your products"
+          placeholder="Search by name, SKU or colour"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full rounded-lg border border-border px-[14px] py-[10px] text-[13px] outline-none focus:border-primary-light sm:w-auto sm:max-w-[300px] sm:flex-1"
@@ -498,10 +504,13 @@ function ProductForm({
   const [compareAtPrice, setCompareAtPrice] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [stock, setStock] = useState("");
+  const [dropship, setDropship] = useState(EMPTY_DROPSHIP);
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
   const [descriptionUr, setDescriptionUr] = useState("");
   const [published, setPublished] = useState(true);
+  // "Dropshippers only": live, but hidden from the website.
+  const [websiteHidden, setWebsiteHidden] = useState(false);
   const [images, setImages] = useState<FormImage[]>([]);
   const [variants, setVariants] = useState<FormVariant[]>([]);
   const [brand, setBrand] = useState("");
@@ -526,6 +535,9 @@ function ProductForm({
     getProductPurchasePrice(supabase, productId)
       .then((v) => setPurchasePrice(v === null ? "" : String(v)))
       .catch(() => {});
+    getProductDropship(supabase, productId)
+      .then(setDropship)
+      .catch(() => {});
   }, [productId]);
 
   useEffect(() => {
@@ -538,6 +550,7 @@ function ProductForm({
     setDescription(product.description ?? "");
     setDescriptionUr(product.description_ur ?? "");
     setPublished(product.status === "published" || product.status === "pending");
+    setWebsiteHidden((product as { website_hidden?: boolean }).website_hidden ?? false);
     setImages(
       product.product_images
         .slice()
@@ -667,6 +680,8 @@ function ProductForm({
       if (compareAtPrice && Number(compareAtPrice) > 0 && Number(compareAtPrice) <= Number(price)) {
         throw new Error("Original price must be higher than the selling price, or leave it empty.");
       }
+      const dsError = dropshipError(dropship, Number(price) || null);
+      if (dsError) throw new Error(dsError);
       if (images.length === 0) throw new Error("Add at least one photo.");
       // With several colours, each needs its own photo so picking "Black" shows black.
       if (formColours.length > 1) {
@@ -691,6 +706,8 @@ function ProductForm({
           : product?.status === "published"
             ? "published"
             : "pending") as ProductStatus,
+        // not in the generated types yet
+        ...({ website_hidden: websiteHidden && dropship.enabled } as object),
         brand: brand || null,
         tags: tagsInput
           .split(",")
@@ -714,6 +731,7 @@ function ProductForm({
         id = created.id;
       }
       await setProductPurchasePrice(supabase, id, purchasePrice.trim() && Number(purchasePrice) >= 0 ? Number(purchasePrice) : null);
+      await setProductDropship(supabase, id, dropship);
 
       for (const imageId of removedImageIds) await removeProductImage(supabase, imageId);
 
@@ -826,6 +844,15 @@ function ProductForm({
                 />
               </FormField>
             </div>
+
+            <DropshipFields
+              value={dropship}
+              onChange={setDropship}
+              onWebsite={!websiteHidden}
+              onWebsiteChange={(v) => setWebsiteHidden(!v)}
+              sellingPrice={Number(price) > 0 ? Number(price) : null}
+              stock={hasVariants ? variantStockTotal : stock.trim() === "" ? null : Number(stock)}
+            />
 
             <FormField label="Description">
               <textarea

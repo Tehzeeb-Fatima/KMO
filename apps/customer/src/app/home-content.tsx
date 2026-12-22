@@ -8,7 +8,7 @@ import { listActiveBanners, listActivePromotions, toPricingPromotions, type Bann
 import { cdnImage } from "@kmo/shared/lib";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { BrowseCategories, DiscountedItems, DontMissThis, FeaturedVendors, PromoBoxes, Testimonials } from "@/components/home/home-sections";
+import { BrowseCategories, DiscountedItems, DontMissThis, FeaturedVendors, HomeCategory, HomePromotion, PromoBoxes, Testimonials } from "@/components/home/home-sections";
 
 export function HomeContent() {
   const { t } = useLanguage();
@@ -25,10 +25,14 @@ export function HomeContent() {
       <VerifyEmailBanner />
       <HomeBanner banners={banners?.filter((b) => (b.placement ?? "hero") === "hero")} />
       <BrowseCategories />
+      <HomePromotion promotions={promotions ?? []} pricing={pricing} />
       <DontMissThis banner={banners?.find((b) => b.placement === "deal")} pricing={pricing} />
       <DiscountedItems pricing={pricing} />
+      <HomeCategory slot={10} pricing={pricing} />
       <PromoBoxes />
+      <HomeCategory slot={20} pricing={pricing} />
       <FeaturedVendors />
+      <HomeCategory slot={30} pricing={pricing} />
       <Testimonials />
     </main>
   );

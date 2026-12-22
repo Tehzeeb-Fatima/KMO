@@ -1,7 +1,8 @@
 "use client";
 
 import { cachedSettings } from "@/lib/cached-public";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackVisitOnce } from "@/lib/track";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AuthProvider } from "@kmo/shared/auth";
@@ -24,6 +25,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+
+  // Customer journey: one "visit" per browser tab session.
+  useEffect(() => {
+    trackVisitOnce();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

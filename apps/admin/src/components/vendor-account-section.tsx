@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase";
 
 const CUSTOMER_URL = import.meta.env.VITE_CUSTOMER_URL ?? "https://karachimartonline.com";
 
-/** Login email of the vendor's account, plus an admin-only password reset. */
+/** The vendor's login email and password, for the admin. */
 export function VendorAccountSection({ vendorId, ownerId }: { vendorId: string; ownerId: string }) {
   const { data: email, isLoading } = useQuery({
     queryKey: ["vendor-owner-email", vendorId],
@@ -15,7 +15,21 @@ export function VendorAccountSection({ vendorId, ownerId }: { vendorId: string; 
       return data as string | null;
     },
   });
+  return <AccountSection userId={ownerId} email={email} isLoading={isLoading} person="vendor" />;
+}
 
+/** Login email of an account, plus an admin-only password reset. */
+export function AccountSection({
+  userId,
+  email,
+  isLoading,
+  person,
+}: {
+  userId: string;
+  email: string | null | undefined;
+  isLoading: boolean;
+  person: "vendor" | "dropshipper";
+}) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -24,7 +38,7 @@ export function VendorAccountSection({ vendorId, ownerId }: { vendorId: string; 
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
-  // Emails the vendor a fresh "set your password" link — for when the invite
+  // Emails the person a fresh "set your password" link — for when the invite
   // link expired or got lost. Lands on /reset-password, which works even in
   // maintenance mode.
   async function sendSetupEmail() {
@@ -50,7 +64,7 @@ export function VendorAccountSection({ vendorId, ownerId }: { vendorId: string; 
     setSaving(true);
     const { data, error: invokeError } = await supabase.functions.invoke<{ ok?: boolean; error?: string }>(
       "admin-set-user-password",
-      { body: { userId: ownerId, password } },
+      { body: { userId, password } },
     );
     setSaving(false);
     if (invokeError || data?.error) {
@@ -60,7 +74,7 @@ export function VendorAccountSection({ vendorId, ownerId }: { vendorId: string; 
     setPassword("");
     setConfirm("");
     setOpen(false);
-    setMessage("Password updated. Share it with the vendor securely.");
+    setMessage(`Password updated. Share it with the ${person} securely.`);
   }
 
   return (

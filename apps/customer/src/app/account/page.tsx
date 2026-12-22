@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@kmo/shared/auth";
 import { RequireAuth } from "@/components/require-auth";
+import { useDropshipPanel } from "@/lib/dropship-panel";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationTree } from "@/lib/i18n/translations";
 
@@ -29,6 +30,7 @@ function links(t: TranslationTree) {
 function AccountContent() {
   const { profile, signOut } = useAuth();
   const { t } = useLanguage();
+  const dropshipPanel = useDropshipPanel();
 
   return (
     <main className="mx-auto w-full max-w-[600px] px-4 py-10 sm:px-6">
@@ -36,6 +38,12 @@ function AccountContent() {
       <h1 className="mt-2 text-2xl font-bold text-ink">
         {t.account.welcome} {profile?.full_name ?? t.account.there}
       </h1>
+
+      {dropshipPanel ? (
+        <a href={dropshipPanel} className="mt-6 block rounded-xl bg-primary p-4 text-[15.5px] font-bold text-white">
+          {t.header.dropshipPanel}
+        </a>
+      ) : null}
 
       <div className="mt-6 flex flex-col gap-3">
         {links(t).map((link) => (

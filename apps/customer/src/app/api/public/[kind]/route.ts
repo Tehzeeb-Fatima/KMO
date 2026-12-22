@@ -3,12 +3,13 @@ import {
   cachedCategoriesServer,
   cachedSettingsServer,
   cachedShopCategoriesServer,
-  PUBLIC_CACHE_SECONDS,
 } from "@/lib/server-cache";
 
 /** Storefront data that rarely changes (categories, live deals, site settings),
- *  answered from the site's cache for 5 minutes instead of every visitor's
- *  browser asking the database. Only what any visitor may read is served. */
+ *  answered from the site's cache for 5 minutes instead of every
+ *  visitor's browser asking the database. Only what any visitor may read is served.
+ *  The copy at Vercel's edge lasts half a minute; after that the site's own cache
+ *  answers, which an admin's save clears, so the database is still left alone. */
 export async function GET(request: Request, { params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
   try {
@@ -34,7 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
     }
     return Response.json(body, {
       headers: {
-        "Cache-Control": `public, max-age=60, s-maxage=${PUBLIC_CACHE_SECONDS}, stale-while-revalidate=3600`,
+        "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
       },
     });
   } catch {

@@ -482,14 +482,21 @@ export async function listAllProductsForModeration(
   supabase: Client,
   pendingOnly?: boolean,
 ): Promise<ProductWithMedia[]> {
-  let query = supabase
-    .from("products")
-    .select(PRODUCT_WITH_MEDIA_SELECT)
-    .order("created_at", { ascending: false });
-  if (pendingOnly) query = query.eq("status", "pending");
-  const { data, error } = await query;
-  if (error) throw error;
-  return data as unknown as ProductWithMedia[];
+  // The database answers with at most 1000 rows at a time
+  const all: ProductWithMedia[] = [];
+  for (let from = 0; ; from += 1000) {
+    let query = supabase
+      .from("products")
+      .select(PRODUCT_WITH_MEDIA_SELECT)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + 999);
+    if (pendingOnly) query = query.eq("status", "pending");
+    const { data, error } = await query;
+    if (error) throw error;
+    all.push(...(data as unknown as ProductWithMedia[]));
+    if (data.length < 1000) return all;
+  }
 }
 
 // ── Bulk upload (CSV) ─────────────────────────────────────────────────────

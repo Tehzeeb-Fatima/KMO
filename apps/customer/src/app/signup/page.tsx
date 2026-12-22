@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthLayout, Button, Input, PasswordInput, Turnstile } from "@kmo/shared/ui";
@@ -28,10 +28,11 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
 
-  if (user && !user.is_anonymous) {
-    router.replace("/");
-    return null;
-  }
+  const signedIn = !!user && !user.is_anonymous;
+  useEffect(() => {
+    if (signedIn) router.replace("/");
+  }, [signedIn, router]);
+  if (signedIn) return null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

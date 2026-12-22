@@ -168,7 +168,7 @@ function ConversionRequests() {
   const { data: rows, isLoading } = useQuery({
     queryKey: ["points-conversions", tab],
     queryFn: () => listPointsConversions(supabase, tab),
-    refetchInterval: 30000,
+    refetchInterval: 2 * 60_000,
   });
 
   const decide = useMutation({

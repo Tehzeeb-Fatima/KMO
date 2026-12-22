@@ -1,4 +1,4 @@
-import { categoryPath, suggestCategories } from "@kmo/shared/lib";
+import { categoryPath, productMatchesSearch, suggestCategories } from "@kmo/shared/lib";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +25,7 @@ import { ProductPreviewModal } from "../components/product-preview-modal";
 export function ProductsModerationPage() {
   const [vendorFilter, setVendorFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<ProductWithMedia | null | "new">(null);
   const [previewing, setPreviewing] = useState<ProductWithMedia | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -59,9 +60,9 @@ export function ProductsModerationPage() {
   const filtered = useMemo(() => {
     if (!products) return [];
     return products.filter(
-      (p) => (!vendorFilter || p.vendor_id === vendorFilter) && (!statusFilter || p.status === statusFilter),
+      (p) => (!vendorFilter || p.vendor_id === vendorFilter) && (!statusFilter || p.status === statusFilter) && productMatchesSearch(p, search),
     );
-  }, [products, vendorFilter, statusFilter]);
+  }, [products, vendorFilter, statusFilter, search]);
 
   function toggleSelected(id: string) {
     setSelected((prev) => {
@@ -185,6 +186,18 @@ export function ProductsModerationPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          aria-label="Search products"
+          placeholder="Search by product, SKU or vendor"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            // never keep hidden rows selected for bulk actions
+            setSelected(new Set());
+          }}
+          className="w-full rounded-lg border border-border bg-white px-[14px] py-[10px] text-[13px] outline-none focus:border-primary-light sm:w-[280px]"
+        />
         <select
           aria-label="Status"
           value={statusFilter}
@@ -286,7 +299,7 @@ export function ProductsModerationPage() {
         {isLoading ? (
           <p className="p-5 text-sm text-muted">Loading…</p>
         ) : filtered.length === 0 ? (
-          <p className="p-5 text-sm text-muted">No products to review.</p>
+          <p className="p-5 text-sm text-muted">{search.trim() ? "No product matches this search." : "No products to review."}</p>
         ) : (
           filtered.map((p) => (
             <div

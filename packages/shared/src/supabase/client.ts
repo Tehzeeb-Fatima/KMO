@@ -29,6 +29,7 @@ function sharedCookieDomain(): string | undefined {
 export function createSupabaseBrowserClient(
   url: string,
   publishableKey: string,
+  customFetch?: typeof fetch,
 ): SupabaseClient<Database> {
   if (!url || !publishableKey) {
     throw new Error(
@@ -43,6 +44,7 @@ export function createSupabaseBrowserClient(
   // though it's the same class at runtime — cast across that gap here so
   // every caller keeps using the one SupabaseClient<Database> type.
   return createBrowserClient<Database>(url, publishableKey, {
+    ...(customFetch ? { global: { fetch: customFetch } } : {}),
     cookieOptions: domain
       ? { domain, path: "/", sameSite: "lax", secure: true }
       : { path: "/", sameSite: "lax" },

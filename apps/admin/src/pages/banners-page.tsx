@@ -6,10 +6,12 @@ import {
   updatePlatformSettings,
   deleteBanner,
   listAllBanners,
+  listProductsBySlugs,
   logAdminAction,
   updateBanner,
   uploadPromotionImage,
 } from "@kmo/shared/api";
+import { cdnImage, colourCards, mainImageUrl, parseProductLink } from "@kmo/shared/lib";
 import { ConfirmDialog } from "@kmo/shared/ui";
 import { useAuth } from "@kmo/shared/auth";
 import { supabase } from "../lib/supabase";
@@ -72,7 +74,7 @@ function MediaUpload({
 }
 
 /** Hand-picked products for the homepage "Don't Miss This" block. */
-function DealProducts() {
+export function DealProducts() {
   const queryClient = useQueryClient();
   const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
   const [draft, setDraft] = useState<string | null>(null);
@@ -112,7 +114,106 @@ function DealProducts() {
   );
 }
 
-export function BannersPage() {
+/** Hand-picked products for the swipe slider on the mobile app's home page. */
+export function AppSlider() {
+  const queryClient = useQueryClient();
+  const { data: settings } = useQuery({ queryKey: ["platform-settings"], queryFn: () => getPlatformSettings(supabase) });
+  const links = settings?.app_slider_links ?? [];
+  const slugs = [...new Set(links.flatMap((l) => parseProductLink(l)?.slug ?? []))];
+  const { data: products } = useQuery({
+    queryKey: ["app-slider-products", slugs.join(",")],
+    queryFn: () => listProductsBySlugs(supabase, slugs),
+    enabled: slugs.length > 0,
+    placeholderData: (old) => old,
+  });
+  const [link, setLink] = useState("");
+  const save = useMutation({
+    mutationFn: (next: string[]) => updatePlatformSettings(supabase, { app_slider_links: next }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["platform-settings"] }),
+  });
+  const add = useMutation({
+    mutationFn: async () => {
+      const found = parseProductLink(link);
+      if (!found) throw new Error("Paste the link of a product page.");
+      if (links.some((l) => parseProductLink(l)?.slug === found.slug)) throw new Error("This product is already in the slider.");
+      const [product] = await listProductsBySlugs(supabase, [found.slug]);
+      if (!product) throw new Error("No live product has this link.");
+      await save.mutateAsync([...links, link.trim()]);
+    },
+    onSuccess: () => setLink(""),
+  });
+  const move = (i: number, by: 1 | -1) => {
+    const next = [...links];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    save.mutate(next);
+  };
+  const busy = save.isPending || add.isPending;
+  const error = (add.error ?? save.error) as Error | null;
+  const small = "rounded-md border border-border bg-white px-2.5 py-1.5 text-[12px] font-bold disabled:opacity-40";
+
+  return (
+    <div className="flex max-w-[640px] flex-col gap-3 rounded-xl border border-border bg-surface p-[22px_24px]">
+      <p className="text-[15px] font-bold text-ink">Mobile app slider</p>
+      <p className="text-xs text-muted">
+        Big product cards on the app&apos;s home page that shoppers swipe through. Add as many as you want. A link copied
+        with a colour opens on that colour. With no products here, the slider is hidden.
+      </p>
+      {settings && !("app_slider_links" in settings) ? (
+        <p className="text-[12.5px] font-semibold text-danger">The database needs one small update before this can be used.</p>
+      ) : null}
+      {links.length ? (
+        <ul className="flex flex-col">
+          {links.map((l, i) => {
+            const parsed = parseProductLink(l);
+            const p = products?.find((x) => x.slug === parsed?.slug);
+            const colours = p ? colourCards(p.product_variants, p.product_images) : [];
+            const image = p ? (colours.find((c) => c.colour === parsed?.colour)?.imageUrl ?? mainImageUrl(p.product_images)) : undefined;
+            const name = p?.name ?? parsed?.slug ?? l;
+            return (
+              <li key={l} className="flex items-center gap-3 border-t border-[#F5F0EE] py-2.5 text-[13px]">
+                <span
+                  className="h-12 w-12 shrink-0 rounded-md bg-surface-alt bg-cover bg-center"
+                  style={image ? { backgroundImage: `url(${cdnImage(image, 160)})` } : undefined}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-ink-dark">{name}</span>
+                  <span className={`block text-[12px] ${products && !p ? "font-semibold text-danger" : "text-muted"}`}>
+                    {products && !p ? "No longer live, so the app skips it" : colours.length ? `${colours.length} colours to tap` : p ? "One photo" : "Loading…"}
+                  </span>
+                </span>
+                <button type="button" aria-label={`Move ${name} up`} disabled={busy || i === 0} onClick={() => move(i, -1)} className={`${small} text-ink-dark`}>↑</button>
+                <button type="button" aria-label={`Move ${name} down`} disabled={busy || i === links.length - 1} onClick={() => move(i, 1)} className={`${small} text-ink-dark`}>↓</button>
+                <button type="button" aria-label={`Remove ${name}`} disabled={busy} onClick={() => save.mutate(links.filter((_, k) => k !== i))} className={`${small} text-danger`}>Remove</button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add.mutate();
+        }}
+      >
+        <input
+          aria-label="Product link for the app slider"
+          placeholder="https://karachimartonline.com/product/…"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          className="min-w-[240px] flex-1 rounded-lg border border-border px-3 py-2.5 text-[12.5px] outline-none focus:border-primary-light"
+        />
+        <button type="submit" disabled={!settings || !("app_slider_links" in settings) || !link.trim() || busy} className="rounded-[7px] bg-accent px-5 py-2.5 text-[13px] font-bold text-white disabled:opacity-60">
+          {busy ? "Saving…" : "Add product"}
+        </button>
+      </form>
+      {error ? <p className="text-[12.5px] font-semibold text-danger">{error.message}</p> : null}
+    </div>
+  );
+}
+
+/** bannersOnly: inside Settings, where the product lists have their own sections. */
+export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: banners, isLoading } = useQuery({
@@ -267,7 +368,12 @@ export function BannersPage() {
         </div>
       </div>
 
-      <DealProducts />
+      {bannersOnly ? null : (
+        <>
+          <DealProducts />
+          <AppSlider />
+        </>
+      )}
 
       <div className="flex max-w-[860px] flex-col gap-3">
         <p className="text-[15px] font-bold text-ink">Banners</p>

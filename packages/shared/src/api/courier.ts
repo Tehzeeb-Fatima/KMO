@@ -140,7 +140,7 @@ export async function rejectCourierBooking(
 }
 
 export interface PushCourierBookingsResult {
-  results: { order_id: string; ok: boolean; tracking_id?: string; error?: string }[];
+  results: { order_id: string; ok: boolean; tracking_id?: string; partner_tracking_id?: string | null; error?: string }[];
 }
 
 /** Admin approves one or more pending requests — this is the one call that
@@ -167,6 +167,13 @@ export async function pushCourierBookings(
     throw new Error(message);
   }
   return data as PushCourierBookingsResult;
+}
+
+/** CFS status codes (OUT_FOR_DELIVERY) as plain words (Out for delivery). */
+export function courierStatusLabel(status: string | null | undefined): string | null {
+  if (!status) return null;
+  const words = status.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export interface SyncCourierStatusesResult {

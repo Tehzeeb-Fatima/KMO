@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CATEGORY_ICONS, groupCategories, type CategoryIconKey } from "@kmo/shared/lib";
 import {
@@ -6,7 +7,6 @@ import {
   deleteCategory,
   listCategories,
   updateCategoryIcon,
-  updateCategoryHomepage,
   uploadCategoryImage,
   updateCategoryImage,
 } from "@kmo/shared/api";
@@ -63,15 +63,6 @@ export function CategoriesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
   });
 
-  const homepageMutation = useMutation({
-    mutationFn: (p: { id: string; show_on_homepage: boolean; homepage_order: number }) =>
-      updateCategoryHomepage(supabase, p.id, {
-        show_on_homepage: p.show_on_homepage,
-        homepage_order: p.homepage_order,
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
-  });
-
   const imageMutation = useMutation({
     mutationFn: async ({ id, file }: { id: string; file: File }) => {
       const url = await uploadCategoryImage(supabase, id, file);
@@ -99,10 +90,14 @@ export function CategoriesPage() {
         </button>
       </div>
 
-      <p className="mb-2 text-[12px] text-muted">
-        Tick &ldquo;Homepage&rdquo; to show a product section for that category on the homepage. Lower
-        numbers appear first. Pick as many as you want.
+      <p className="mb-4 text-[12.5px] text-muted">
+        To choose which categories show on the home page, open{" "}
+        <Link to="/settings?tab=home&open=categories" className="font-bold text-accent">
+          Settings, Home page
+        </Link>
+        .
       </p>
+
       <div className="overflow-hidden rounded-xl border border-border bg-surface">
         {isLoading ? (
           <p className="p-5 text-sm text-muted">Loading…</p>
@@ -157,37 +152,6 @@ export function CategoriesPage() {
                     </option>
                   ))}
                 </select>
-                <label className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-dark">
-                  <input
-                    type="checkbox"
-                    checked={c.show_on_homepage}
-                    onChange={(e) =>
-                      homepageMutation.mutate({
-                        id: c.id,
-                        show_on_homepage: e.target.checked,
-                        homepage_order: c.homepage_order,
-                      })
-                    }
-                  />
-                  Homepage
-                </label>
-                <input
-                  type="number"
-                  aria-label="Homepage order"
-                  defaultValue={c.homepage_order}
-                  key={`${c.id}-${c.homepage_order}`}
-                  onBlur={(e) => {
-                    const order = Number(e.target.value) || 0;
-                    if (order !== c.homepage_order) {
-                      homepageMutation.mutate({
-                        id: c.id,
-                        show_on_homepage: c.show_on_homepage,
-                        homepage_order: order,
-                      });
-                    }
-                  }}
-                  className="w-16 rounded-md border border-border px-2 py-1 text-[12px] outline-none focus:border-primary-light"
-                />
                 <button
                   type="button"
                   onClick={() => setPendingDelete({ id: c.id, name: c.name, subCount: children.length })}

@@ -7,6 +7,8 @@ import {
   listVendorOrders,
   notifyAdmins,
   requestCourierBooking,
+  courierStatusLabel,
+  syncCourierStatuses,
   updateOrderStatus,
 } from "@kmo/shared/api";
 import type { OrderStatus } from "@kmo/shared/types";
@@ -139,7 +141,7 @@ function OrdersList({ vendorId, onOpen }: { vendorId: string; onOpen: (id: strin
             onClick={() => requestMutation.mutate([...selected])}
             className="rounded-md bg-accent px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-60"
           >
-            {requestMutation.isPending ? "Sending…" : "Request courier booking"}
+            {requestMutation.isPending ? "Sending…" : "Book courier"}
           </button>
           <button
             type="button"
@@ -212,7 +214,9 @@ function OrdersList({ vendorId, onOpen }: { vendorId: string; onOpen: (id: strin
                     </StatusBadge>
                   </span>
                   <span className="flex justify-center">
-                    <StatusBadge variant={courierMeta.variant}>{courierMeta.label}</StatusBadge>
+                    <StatusBadge variant={courierMeta.variant}>
+                      {(o.courier_booking_status === "booked" && courierStatusLabel(o.courier_live_status)) || courierMeta.label}
+                    </StatusBadge>
                   </span>
                 </div>
               );
@@ -429,15 +433,25 @@ function CourierCard({
   order,
   vendorId,
 }: {
-  order: { id: string; courier_booking_status: string; courier_tracking_id: string | null; courier_rejection_note: string | null };
+  order: { id: string; courier_booking_status: string; courier_tracking_id: string | null; courier_rejection_note: string | null; courier_live_status: string | null; dropship_order_id: string | null };
   vendorId: string;
 }) {
   const queryClient = useQueryClient();
   const meta = COURIER_STATUS_META[order.courier_booking_status];
+  // KMO orders (dropship) go out on KMO's own courier account.
+  const isKmoOrder = !!order.dropship_order_id;
   const mutation = useMutation({
     mutationFn: () => requestCourierBooking(supabase, [order.id]),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["vendor-orders", vendorId] }),
   });
+  const refresh = useMutation({
+    mutationFn: async () => {
+      const r = (await syncCourierStatuses(supabase, [order.id])).results[0];
+      if (!r?.ok) throw new Error(r?.error ?? "Could not get the status");
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["vendor-orders", vendorId] }),
+  });
+  const error = (mutation.error ?? refresh.error) as Error | null;
 
   return (
     <div className="rounded-xl border border-border bg-surface p-5">
@@ -446,13 +460,32 @@ function CourierCard({
         <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
       </div>
       {order.courier_booking_status === "booked" && order.courier_tracking_id ? (
-        <p className="mt-2 text-[13px] text-ink-dark">
-          Tracking #: <span className="font-bold">{order.courier_tracking_id}</span>
-        </p>
+        <div className="mt-2 text-[13px] text-ink-dark">
+          <p>
+            Tracking #: <span className="font-bold">{order.courier_tracking_id}</span>
+          </p>
+          <p className="mt-1">
+            Status: <span className="font-bold">{courierStatusLabel(order.courier_live_status) ?? "Not updated yet"}</span>
+            <button
+              type="button"
+              onClick={() => refresh.mutate()}
+              disabled={refresh.isPending}
+              className="ml-2 text-[12px] font-bold text-accent disabled:opacity-60"
+            >
+              {refresh.isPending ? "Checking…" : "Refresh"}
+            </button>
+          </p>
+        </div>
       ) : null}
       {order.courier_booking_status === "rejected" && order.courier_rejection_note ? (
         <p className="mt-2 text-[12.5px] text-danger">Admin note: {order.courier_rejection_note}</p>
       ) : null}
+      {isKmoOrder && order.courier_booking_status !== "booked" ? (
+        <p className="mt-2 text-[12.5px] text-muted-table">
+          KMO order: it is booked on KMO's courier account and the label shows KMO. Don't put your store name or bill in the parcel.
+        </p>
+      ) : null}
+      {error ? <p className="mt-2 text-[12.5px] text-danger">{error.message}</p> : null}
       {order.courier_booking_status === "not_requested" || order.courier_booking_status === "rejected" ? (
         <button
           type="button"
@@ -460,7 +493,7 @@ function CourierCard({
           disabled={mutation.isPending}
           className="mt-3 w-full rounded-[9px] bg-accent px-3 py-2.5 text-[13px] font-bold text-white disabled:opacity-60"
         >
-          {mutation.isPending ? "Sending…" : "Request courier booking"}
+          {mutation.isPending ? "Sending…" : "Book courier"}
         </button>
       ) : null}
     </div>
@@ -479,6 +512,7 @@ function DeliverToCard({
     ship_city: string | null;
   };
 }) {
+  const fromName = (order as { ship_from_name?: string | null }).ship_from_name;
   const [copied, setCopied] = useState(false);
   const addressText = [order.ship_address_line, order.ship_area, order.ship_city].filter(Boolean).join(", ");
   const fullText = [order.ship_name, order.ship_phone, addressText].filter(Boolean).join("\n");
@@ -512,6 +546,11 @@ function DeliverToCard({
             </a>
           ) : null}
           <p className="leading-[1.55]">{addressText}</p>
+          {fromName ? (
+            <p className="mt-1 rounded-lg bg-background px-2 py-1 text-[12px]">
+              Write sender name on the parcel: <b>{fromName}</b>
+            </p>
+          ) : null}
         </div>
       ) : (
         <p className="text-[13px] text-muted">Address not available for this order. Please contact KMO.</p>

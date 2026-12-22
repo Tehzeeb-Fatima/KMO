@@ -7,6 +7,12 @@
 // pushed using the owning vendor's own linked Courier account/API token,
 // never a shared admin identity.
 //
+// Dropship orders (orders.dropship_order_id set) are different: they go out
+// on KMO's own Courier account (secret KMO_COURIER_API_TOKEN), so the label
+// shows KMO, never the vendor. The COD is the dropshipper's amount for the
+// end customer, not the vendor's price. Admins may also book these without
+// waiting for the vendor's request.
+//
 // Deploy with: pnpm dlx supabase functions deploy courier_push_booking
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -51,10 +57,11 @@ async function handle(req: Request): Promise<Response> {
     .select("role, admin_modules")
     .eq("id", caller.id)
     .maybeSingle();
-  const isAllowed =
+  const isStaff =
     callerProfile?.role === "admin" ||
     (callerProfile?.role === "staff" && (callerProfile.admin_modules ?? []).includes("courier"));
-  if (!isAllowed) return json({ error: "Not authorized" }, 403);
+  if (!isStaff) return json({ error: "Not authorized" }, 403);
+  const kmoCourierToken = Deno.env.get("KMO_COURIER_API_TOKEN") ?? "";
 
   let body: { order_ids?: string[] };
   try {
@@ -65,14 +72,14 @@ async function handle(req: Request): Promise<Response> {
   const orderIds = Array.isArray(body.order_ids) ? body.order_ids.filter(Boolean) : [];
   if (orderIds.length === 0) return json({ error: "order_ids is required" }, 400);
 
-  const results: { order_id: string; ok: boolean; tracking_id?: string; error?: string }[] = [];
+  const results: { order_id: string; ok: boolean; tracking_id?: string; partner_tracking_id?: string | null; error?: string }[] = [];
 
   for (const orderId of orderIds) {
     try {
       const { data: order } = await admin
         .from("orders")
         .select(
-          "id, vendor_id, order_number, ship_name, ship_phone, ship_address_line, ship_area, ship_city, payment_method, total, courier_booking_status, order_items(product_id, quantity)",
+          "id, vendor_id, order_number, ship_name, ship_phone, ship_address_line, ship_area, ship_city, payment_method, total, courier_booking_status, dropship_order_id, order_items(product_id, quantity)",
         )
         .eq("id", orderId)
         .maybeSingle();
@@ -81,8 +88,12 @@ async function handle(req: Request): Promise<Response> {
         results.push({ order_id: orderId, ok: false, error: "Order not found" });
         continue;
       }
-      if (order.courier_booking_status !== "pending_review") {
-        results.push({ order_id: orderId, ok: false, error: `Order is "${order.courier_booking_status}", not pending review` });
+      const isDropship = !!order.dropship_order_id;
+      const bookable = isDropship
+        ? ["not_requested", "pending_review", "rejected"].includes(order.courier_booking_status)
+        : order.courier_booking_status === "pending_review";
+      if (!bookable) {
+        results.push({ order_id: orderId, ok: false, error: `Order is "${order.courier_booking_status}", can't be booked` });
         continue;
       }
       if (!order.ship_name || !order.ship_phone || !order.ship_city) {
@@ -90,14 +101,29 @@ async function handle(req: Request): Promise<Response> {
         continue;
       }
 
-      const { data: account } = await admin
-        .from("vendor_courier_accounts")
-        .select("api_token")
-        .eq("vendor_id", order.vendor_id)
-        .maybeSingle();
-      if (!account?.api_token) {
-        results.push({ order_id: orderId, ok: false, error: "This vendor has not connected their Courier account yet" });
-        continue;
+      let apiToken: string;
+      let isCod = order.payment_method === "cod";
+      let codAmount = isCod ? Number(order.total) : 0;
+      if (isDropship) {
+        if (!kmoCourierToken) {
+          results.push({ order_id: orderId, ok: false, error: "KMO's Courier account is not set up (KMO_COURIER_API_TOKEN)" });
+          continue;
+        }
+        apiToken = kmoCourierToken;
+        const cod = await dropshipCod(admin, order.dropship_order_id!, order.id);
+        isCod = cod > 0;
+        codAmount = cod;
+      } else {
+        const { data: account } = await admin
+          .from("vendor_courier_accounts")
+          .select("api_token")
+          .eq("vendor_id", order.vendor_id)
+          .maybeSingle();
+        if (!account?.api_token) {
+          results.push({ order_id: orderId, ok: false, error: "This vendor has not connected their Courier account yet" });
+          continue;
+        }
+        apiToken = account.api_token;
       }
 
       const items = (order.order_items ?? []) as { product_id: string | null; quantity: number }[];
@@ -116,11 +142,10 @@ async function handle(req: Request): Promise<Response> {
       );
       const weightKg = Math.max(0.1, totalGrams / 1000);
       const pieces = items.reduce((sum, i) => sum + i.quantity, 0) || 1;
-      const isCod = order.payment_method === "cod";
 
       const bookingRes = await fetch(`${COURIER_API_BASE_URL}/integrations/bookings`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-API-Token": account.api_token },
+        headers: { "Content-Type": "application/json", "X-API-Token": apiToken },
         body: JSON.stringify({
           consigneeName: order.ship_name,
           consigneePhone: order.ship_phone,
@@ -130,7 +155,7 @@ async function handle(req: Request): Promise<Response> {
           pieces,
           description: `KMO order #${order.order_number}`,
           isCod,
-          codAmount: isCod ? order.total : 0,
+          codAmount: isCod ? codAmount : 0,
           externalSource: "kmo",
           externalOrderId: order.id,
           autoPush: true,
@@ -145,23 +170,57 @@ async function handle(req: Request): Promise<Response> {
       const booking = await bookingRes.json();
       const trackingId: string | undefined = booking.internalTrackingId ?? booking.rocketTrackingId ?? undefined;
 
-      await admin
+      const partnerTrackingId: string | null = booking.rocketTrackingId ?? null;
+
+      const { error: saveError } = await admin
         .from("orders")
         .update({
           courier_booking_status: "booked",
+          courier_live_status: booking.status ?? null,
+          courier_partner_tracking_id: partnerTrackingId,
           courier_tracking_id: trackingId ?? null,
           courier_booking_id: booking.id ?? null,
           courier_approved_at: new Date().toISOString(),
         })
         .eq("id", orderId);
+      if (saveError) {
+        // Safe to approve again: CFS returns the same booking for the same order.
+        results.push({ order_id: orderId, ok: false, error: `Booked on CFS (${trackingId}) but not saved in KMO: ${saveError.message}` });
+        continue;
+      }
 
-      results.push({ order_id: orderId, ok: true, tracking_id: trackingId });
+      results.push({ order_id: orderId, ok: true, tracking_id: trackingId, partner_tracking_id: partnerTrackingId });
     } catch (err) {
       results.push({ order_id: orderId, ok: false, error: err instanceof Error ? err.message : "Unknown error" });
     }
   }
 
   return json({ results }, 200);
+}
+
+/** This parcel's share of a dropship order's COD. One dropship order can be
+ *  split into several vendor orders (parcels); the COD is shared by each
+ *  parcel's cost, and the rounding remainder goes on the first parcel. */
+// deno-lint-ignore no-explicit-any
+async function dropshipCod(admin: any, dropshipOrderId: string, orderId: string): Promise<number> {
+  const { data: ds } = await admin
+    .from("dropship_orders")
+    .select("payment_method, cod_amount")
+    .eq("id", dropshipOrderId)
+    .maybeSingle();
+  if (!ds || ds.payment_method !== "cod") return 0;
+  const cod = Math.round(Number(ds.cod_amount) || 0);
+  const { data: parcels } = await admin
+    .from("orders")
+    .select("id, total")
+    .eq("dropship_order_id", dropshipOrderId)
+    .order("id");
+  const list = (parcels ?? []) as { id: string; total: number }[];
+  if (list.length <= 1) return cod;
+  const sum = list.reduce((s, p) => s + Number(p.total), 0) || list.length;
+  const shares = list.map((p) => Math.floor((cod * (Number(p.total) || 1)) / sum));
+  shares[0] += cod - shares.reduce((a, b) => a + b, 0);
+  return shares[list.findIndex((p) => p.id === orderId)] ?? 0;
 }
 
 function json(body: unknown, status: number): Response {

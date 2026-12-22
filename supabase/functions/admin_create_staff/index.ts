@@ -13,7 +13,7 @@ const CORS_HEADERS = {
 
 // Keep in step with STAFF_MODULES in apps/admin/src/pages/users-page.tsx.
 const ALLOWED_MODULES = new Set([
-  "vendors", "orders", "products", "customers", "payouts", "categories", "couriers", "courier",
+  "vendors", "orders", "products", "prices", "customers", "payouts", "categories", "couriers", "courier",
   "delivery-caps", "promotions", "loyalty", "banners", "testimonials", "returns", "reviews",
   "contact", "messages", "audit-log", "settings",
 ]);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  courierStatusLabel,
   listBookedCourierOrders,
   listCourierRequests,
   listVendors,
@@ -90,8 +91,10 @@ function PendingTab({ vendorId }: { vendorId: string }) {
       setSelected(new Set());
       const ok = res.results.filter((r) => r.ok).length;
       const failed = res.results.filter((r) => !r.ok);
+      const internal = res.results.filter((r) => r.ok && !r.partner_tracking_id).length;
       setPushResultMessage(
-        `${ok} booked with courier.` +
+        `${ok} booked on CFS.` +
+          (internal ? ` ${internal} of them not sent to the third party yet (see Booked).` : "") +
           (failed.length ? ` ${failed.length} failed: ${failed.map((f) => f.error).join("; ")}` : ""),
       );
     },
@@ -169,7 +172,10 @@ function PendingTab({ vendorId }: { vendorId: string }) {
                   onChange={() => toggleSelected(r.id)}
                 />
                 <span className="font-bold text-primary">#{r.order_number}</span>
-                <span className="truncate text-ink-dark">{r.vendors?.store_name ?? "—"}</span>
+                <span className="truncate text-ink-dark">
+                  {r.vendors?.store_name ?? "—"}
+                  {r.dropship_order_id ? <DropshipTag /> : null}
+                </span>
                 <span className="truncate text-ink-dark">{r.ship_name ?? r.profiles?.full_name ?? "Customer"}</span>
                 <span className="text-muted">{r.ship_city ?? "—"}</span>
                 <span className="text-right font-bold text-ink-dark">Rs. {r.total.toLocaleString()}</span>
@@ -247,6 +253,11 @@ function PendingTab({ vendorId }: { vendorId: string }) {
   );
 }
 
+/** Dropship parcels go out on KMO's courier account, not the vendor's. */
+function DropshipTag() {
+  return <span className="ml-1.5 rounded-full bg-primary-tint px-2 py-0.5 text-[10.5px] font-bold text-primary">Dropship</span>;
+}
+
 function BookedTab({ vendorId }: { vendorId: string }) {
   const queryClient = useQueryClient();
 
@@ -311,9 +322,19 @@ function BookedTab({ vendorId }: { vendorId: string }) {
                 className="grid min-w-[860px] grid-cols-[1fr_1.4fr_1fr_1fr_1fr_1fr] items-center border-t border-[#F5F0EE] px-5 py-4 text-[12.5px]"
               >
                 <span className="font-bold text-primary">#{o.order_number}</span>
-                <span className="truncate text-ink-dark">{o.vendors?.store_name ?? "—"}</span>
-                <span className="font-mono text-[11.5px] text-ink-dark">{o.courier_tracking_id ?? "—"}</span>
-                <span className="text-ink-dark">{o.courier_live_status ?? "Not synced yet"}</span>
+                <span className="truncate text-ink-dark">
+                  {o.vendors?.store_name ?? "—"}
+                  {o.dropship_order_id ? <DropshipTag /> : null}
+                </span>
+                <span className="flex flex-col font-mono text-[11.5px] text-ink-dark">
+                  {o.courier_tracking_id ?? "—"}
+                  {o.courier_partner_tracking_id ? (
+                    <span className="text-success">3rd party: {o.courier_partner_tracking_id}</span>
+                  ) : (
+                    <span className="text-warning">Not on 3rd party</span>
+                  )}
+                </span>
+                <span className="text-ink-dark">{courierStatusLabel(o.courier_live_status) ?? "Not synced yet"}</span>
                 <span className="text-muted">
                   {o.courier_expected_delivery
                     ? new Date(o.courier_expected_delivery).toLocaleDateString(undefined, {

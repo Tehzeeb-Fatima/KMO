@@ -354,7 +354,38 @@ export default function ProductDetailClient({
               url: `https://karachimartonline.com/product/${product.slug}`,
               seller: { "@type": "Organization", name: product.vendors?.store_name ?? "Karachi Mart Online" },
               areaServed: "Karachi",
+              // Matches the shipping policy page: Karachi, 3 to 5 working days.
+              shippingDetails: {
+                "@type": "OfferShippingDetails",
+                shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK", addressRegion: "Sindh" },
+                deliveryTime: {
+                  "@type": "ShippingDeliveryTime",
+                  transitTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 5, unitCode: "DAY" },
+                },
+              },
             },
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { name: "Home", url: "https://karachimartonline.com" },
+              ...(product.vendors
+                ? [
+                    { name: "Stores", url: "https://karachimartonline.com/vendors" },
+                    {
+                      name: product.vendors.store_name,
+                      url: `https://karachimartonline.com/store/${product.vendors.slug}`,
+                    },
+                  ]
+                : []),
+              { name: product.name, url: `https://karachimartonline.com/product/${product.slug}` },
+            ].map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: it.url })),
           }),
         }}
       />
@@ -424,7 +455,7 @@ export default function ProductDetailClient({
                   <FallbackImg
                     src={cdnImage(img.url, 200)}
                     original={img.url}
-                    alt=""
+                    alt={`${product.name} – photo ${i + 1}`}
                     className="h-full w-full rounded-md object-cover"
                   />
                 </button>

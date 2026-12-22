@@ -1,3 +1,4 @@
+import { track, type JourneyEvent } from "./track";
 /** Meta (Facebook) Pixel helpers. Every call is a no-op until the pixel has
  *  loaded, and the pixel only loads when NEXT_PUBLIC_META_PIXEL_ID is set, so
  *  nothing here can break a page. */
@@ -12,7 +13,24 @@ declare global {
   }
 }
 
+const JOURNEY: Record<string, JourneyEvent> = {
+  ViewContent: "product_view",
+  AddToCart: "add_to_cart",
+  InitiateCheckout: "checkout_view",
+  Purchase: "order_placed",
+};
+
+/** Also records the step for the admin "Customer journey" page. */
+function trackJourney(name: string, params?: Record<string, unknown>): void {
+  const step = JOURNEY[name];
+  if (!step) return;
+  const ids = params?.content_ids;
+  const productId = step === "order_placed" || step === "checkout_view" ? null : Array.isArray(ids) && typeof ids[0] === "string" ? ids[0] : null;
+  track(step, productId);
+}
+
 export function trackEvent(name: string, params?: Record<string, unknown>, eventId?: string): void {
+  trackJourney(name, params);
   if (typeof window === "undefined" || typeof window.fbq !== "function") return;
   try {
     window.fbq("track", name, params, eventId ? { eventID: eventId } : undefined);
@@ -23,7 +41,11 @@ export function trackEvent(name: string, params?: Record<string, unknown>, event
 
 /** Purchase fires once per order, even if the confirmation page is refreshed. */
 export function trackPurchaseOnce(orderKey: string, params: Record<string, unknown>): void {
-  if (typeof window === "undefined" || typeof window.fbq !== "function") return;
+  if (typeof window === "undefined") return;
+  if (typeof window.fbq !== "function") {
+    trackJourney("Purchase", params);
+    return;
+  }
   const key = `kmo-pixel-purchase:${orderKey}`;
   try {
     if (localStorage.getItem(key)) return;

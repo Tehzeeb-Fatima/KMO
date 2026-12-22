@@ -4,6 +4,9 @@ import {
   addProductImage,
   createProduct,
   createProductVariant,
+  dropshipError,
+  EMPTY_DROPSHIP,
+  getProductDropship,
   getVendorPrice,
   listCategories,
   listProductCategories,
@@ -12,13 +15,14 @@ import {
   removeProductImage,
   removeProductVariant,
   setProductCategories,
+  setProductDropship,
   setVendorPrice as saveVendorPrice,
   updateProduct,
   uploadProductImage,
   type ProductWithMedia,
 } from "@kmo/shared/api";
 import type { ProductStatus } from "@kmo/shared/types";
-import { ConfirmDialog, ProductVideoField } from "@kmo/shared/ui";
+import { ConfirmDialog, DropshipFields, ProductVideoField } from "@kmo/shared/ui";
 import { isSuperAdmin } from "../lib/bookkeeping";
 
 type PhotoSet = { variantId: string | null; label: string };
@@ -100,6 +104,10 @@ export function AdminProductForm({
   const [description, setDescription] = useState(product?.description ?? "");
   const [descriptionUr, setDescriptionUr] = useState(product?.description_ur ?? "");
   const [published, setPublished] = useState(product?.status === "published");
+  // "Dropshippers only": live, but hidden from the website.
+  const [websiteHidden, setWebsiteHidden] = useState(
+    (product as { website_hidden?: boolean } | null | undefined)?.website_hidden ?? false,
+  );
   const [images, setImages] = useState<{ id: string; url: string; variantId: string | null }[]>(
     product?.product_images.map((img) => ({
       id: img.id,
@@ -134,6 +142,11 @@ export function AdminProductForm({
     if (savedVendorPrice != null) setVendorPrice(String(savedVendorPrice));
   }, [savedVendorPrice]);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [dropship, setDropship] = useState(EMPTY_DROPSHIP);
+  useEffect(() => {
+    if (!product) return;
+    getProductDropship(supabase, product.id).then(setDropship).catch(() => {});
+  }, [product]);
 
   // Switching vendors mid-form invalidates whatever categories were picked
   // for the previous vendor.
@@ -184,6 +197,8 @@ export function AdminProductForm({
       if (!name.trim()) throw new Error("Enter a product name.");
       if (!(Number(price) > 0)) throw new Error("Enter a price greater than 0.");
       if (categoryIds.size === 0) throw new Error("Pick at least one category.");
+      const dsError = dropshipError(dropship, Number(price) || null);
+      if (dsError) throw new Error(dsError);
       const mainPicked = Array.from(categoryIds).find((id) => (allCategories ?? []).some((c) => c.parent_id === id));
       if (mainPicked) throw new Error("Pick a sub-category instead of the main category, so shoppers find it when browsing.");
       const categoryIdList = Array.from(categoryIds);
@@ -198,6 +213,8 @@ export function AdminProductForm({
         description,
         description_ur: descriptionUr.trim() || null,
         status: (published ? "published" : "draft") as ProductStatus,
+        // not in the generated types yet
+        ...({ website_hidden: websiteHidden && dropship.enabled } as object),
       };
       let savedId = currentProductId;
       if (currentProductId) {
@@ -212,6 +229,7 @@ export function AdminProductForm({
         setCurrentProductId(created.id);
       }
       await setProductCategories(supabase, savedId!, categoryIdList.slice(1));
+      await setProductDropship(supabase, savedId!, dropship);
       if (superAdmin) {
         const vp = vendorPrice.trim() === "" ? null : Number(vendorPrice);
         if (vp !== null && !(vp >= 0)) throw new Error("Enter a valid vendor price.");
@@ -374,6 +392,15 @@ export function AdminProductForm({
               </span>
             </FormField>
           </div>
+
+          <DropshipFields
+            value={dropship}
+            onChange={setDropship}
+            onWebsite={!websiteHidden}
+            onWebsiteChange={(v) => setWebsiteHidden(!v)}
+            sellingPrice={Number(price) > 0 ? Number(price) : null}
+            stock={stock.trim() === "" ? null : Number(stock) || 0}
+          />
 
           {superAdmin ? (
             <div className="rounded-lg border border-dashed border-accent/50 bg-accent-tint px-4 py-3">

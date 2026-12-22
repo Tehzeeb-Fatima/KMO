@@ -19,6 +19,7 @@ const STAFF_MODULES: { key: string; label: string }[] = [
   { key: "vendors", label: "Vendors" },
   { key: "orders", label: "Orders" },
   { key: "products", label: "Products" },
+  { key: "prices", label: "Price updates (send only)" },
   { key: "customers", label: "Customers" },
   { key: "payouts", label: "Payouts" },
   { key: "categories", label: "Categories" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { AuthLayout, Button, Input, PasswordInput } from "@kmo/shared/ui";
 import { useAuth } from "@kmo/shared/auth";
 import { mergeCartLines, readCartLines } from "@kmo/shared/api";
 import { supabase } from "@/lib/supabase";
+import { dropshipPanelFor } from "@/lib/dropship-panel";
 import { friendlyError } from "@/lib/friendly-error";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -24,6 +25,13 @@ function pathForRole(role: string | undefined, next: string | null) {
   return next && next.startsWith("/") ? next : "/";
 }
 
+/** Dropshippers go to their panel, unless `next` says they came to shop. */
+async function pathForUser(userId: string, role: string | undefined, next: string | null) {
+  const path = pathForRole(role, next);
+  if (path !== "/" || next) return path;
+  return (await dropshipPanelFor(userId)) ?? path;
+}
+
 export default function LoginPage() {
   return (
     <Suspense fallback={null}>
@@ -36,7 +44,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   // sent here by checkout because the guest's email already has an account
@@ -49,21 +57,30 @@ function LoginContent() {
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
 
-  if (user && !user.is_anonymous) {
-    const target = pathForRole(profile?.role, next);
-    if (target.startsWith("/")) {
-      router.replace(target);
-    } else {
-      window.location.href = target;
-    }
-    return null;
-  }
+  // Already signed in: go to their own area once their role is known. While
+  // the form is signing them in, handleEmailSubmit does this itself.
+  const signedIn = !!user && !user.is_anonymous;
+  const userId = signedIn ? user.id : null;
+  const role = profile?.role;
+  useEffect(() => {
+    if (!userId || loading || submitting) return;
+    let left = false;
+    void pathForUser(userId, role, next).then((target) => {
+      if (left) return;
+      if (target.startsWith("/")) router.replace(target);
+      else window.location.href = target;
+    });
+    return () => {
+      left = true;
+    };
+  }, [userId, loading, submitting, role, next, router]);
+  if (signedIn) return null;
 
   /** Vendor/admin dashboards live on their own subdomains — a plain
    * navigation (not the Next.js router) is needed to actually load them. */
   async function redirectAfterSignIn(userId: string) {
     const { data } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-    const target = pathForRole(data?.role, next);
+    const target = await pathForUser(userId, data?.role, next);
     if (target.startsWith("/")) {
       router.replace(target);
     } else {
@@ -79,12 +96,12 @@ function LoginContent() {
     const { data: sess } = await supabase.auth.getSession();
     const guestLines = sess.session?.user.is_anonymous ? await readCartLines(supabase) : [];
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    setSubmitting(false);
     if (error) {
+      setSubmitting(false);
       setError(friendlyError(error));
       return;
     }
-    if (guestLines.length) await mergeCartLines(supabase, data.user.id, guestLines);
+    if (guestLines.length) await mergeCartLines(supabase, data.user.id, guestLines).catch(() => {});
     // drop anything cached for the guest (cart, addresses)
     await queryClient.invalidateQueries();
     await redirectAfterSignIn(data.user.id);

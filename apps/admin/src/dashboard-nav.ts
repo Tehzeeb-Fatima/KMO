@@ -6,7 +6,13 @@ export const ADMIN_NAV_ITEMS: DashboardNavItem[] = [
   { key: "vendors", label: "Vendors", to: "/vendors" },
   { key: "orders", label: "Orders", to: "/orders" },
   { key: "products", label: "Products", to: "/products" },
+  { key: "prices", label: "Price updates", to: "/price-updates" },
+  { key: "price-approvals", label: "Price approvals", to: "/price-approvals" },
   { key: "customers", label: "Customers", to: "/customers" },
+  { key: "journey", label: "Customer journey", to: "/journey" },
+  { key: "dropshippers", label: "Dropshippers", to: "/dropshippers" },
+  { key: "dropship-orders", label: "Dropship orders", to: "/dropship-orders" },
+  { key: "dropshippers", label: "Dropship growth", to: "/dropship-growth" },
   { key: "users", label: "Users & roles", to: "/users" },
   { key: "payouts", label: "Payouts", to: "/payouts" },
   { key: "categories", label: "Categories", to: "/categories" },
@@ -39,6 +45,12 @@ export function canAccessModule(profile: Profile | null | undefined, moduleKey: 
   return STAFF_BASE_MODULES.includes(moduleKey) || profile.admin_modules.includes(moduleKey);
 }
 
+/** These live in Settings, Home page. They stay in the menu only for staff who can't open Settings. */
+const IN_HOME_SETTINGS = ["promotions", "banners", "testimonials"];
+
 export function visibleNavItems(profile: Profile | null | undefined): DashboardNavItem[] {
-  return ADMIN_NAV_ITEMS.filter((item) => canAccessModule(profile, item.key));
+  const hasSettings = canAccessModule(profile, "settings");
+  return ADMIN_NAV_ITEMS.filter(
+    (item) => canAccessModule(profile, item.key) && !(hasSettings && IN_HOME_SETTINGS.includes(item.key)),
+  );
 }

@@ -41,7 +41,8 @@ function HeaderNotifications() {
   const { data: items } = useQuery({
     queryKey: ["notifications"],
     queryFn: () => listMyNotifications(supabase),
-    refetchInterval: 20000,
+    // also refreshes when the tab is opened again; more often fills the database's logs
+    refetchInterval: 2 * 60_000,
   });
 
   const markReadMutation = useMutation({

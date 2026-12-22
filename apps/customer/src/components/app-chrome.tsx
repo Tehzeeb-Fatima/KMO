@@ -7,7 +7,8 @@ import { SiteFooter } from "./site-footer";
 import { ReferralCapture } from "./referral-capture";
 import { LoyaltyStrip } from "./loyalty-strip";
 
-const NO_CHROME_PREFIXES = ["/login", "/signup"];
+// "/s/": a dropshipper's own store, "/t/": its customers' tracking page. Both stand alone, with no KMO header, footer or links.
+const NO_CHROME_PREFIXES = ["/login", "/signup", "/s/", "/t/"];
 
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

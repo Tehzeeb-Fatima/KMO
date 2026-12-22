@@ -15,7 +15,13 @@ import { BannersPage } from "./pages/banners-page";
 import { TestimonialsPage } from "./pages/testimonials-page";
 import { OverviewPage } from "./pages/overview-page";
 import { CustomersPage } from "./pages/customers-page";
+import { JourneyPage } from "./pages/journey-page";
+import { DropshippersPage } from "./pages/dropshippers-page";
+import { DropshipOrdersPage } from "./pages/dropship-orders-page";
+import { DropshipGrowthPage } from "./pages/dropship-growth-page";
 import { ProductsModerationPage } from "./pages/products-page";
+import { PriceUpdatesPage } from "./pages/price-updates-page";
+import { PriceApprovalsPage } from "./pages/price-approvals-page";
 import { NotFoundPage } from "./pages/not-found-page";
 import { AuditLogPage } from "./pages/audit-log-page";
 import { ContactMessagesPage } from "./pages/contact-messages-page";
@@ -42,7 +48,13 @@ export default function App() {
         <Route path="vendors" element={<ModuleRoute module="vendors"><VendorsPage /></ModuleRoute>} />
         <Route path="orders" element={<ModuleRoute module="orders"><OrdersPage /></ModuleRoute>} />
         <Route path="products" element={<ModuleRoute module="products"><ProductsModerationPage /></ModuleRoute>} />
+        <Route path="price-updates" element={<ModuleRoute module="prices"><PriceUpdatesPage /></ModuleRoute>} />
+        <Route path="price-approvals" element={<ModuleRoute module="price-approvals"><PriceApprovalsPage /></ModuleRoute>} />
         <Route path="customers" element={<ModuleRoute module="customers"><CustomersPage /></ModuleRoute>} />
+        <Route path="journey" element={<ModuleRoute module="journey"><JourneyPage /></ModuleRoute>} />
+        <Route path="dropshippers" element={<ModuleRoute module="dropshippers"><DropshippersPage /></ModuleRoute>} />
+        <Route path="dropship-orders" element={<ModuleRoute module="dropship-orders"><DropshipOrdersPage /></ModuleRoute>} />
+        <Route path="dropship-growth" element={<ModuleRoute module="dropshippers"><DropshipGrowthPage /></ModuleRoute>} />
         <Route path="users" element={<ModuleRoute module="users"><UsersPage /></ModuleRoute>} />
         <Route path="payouts" element={<ModuleRoute module="payouts"><PayoutsPage /></ModuleRoute>} />
         <Route path="categories" element={<ModuleRoute module="categories"><CategoriesPage /></ModuleRoute>} />

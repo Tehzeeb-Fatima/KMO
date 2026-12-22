@@ -5,10 +5,11 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ShoppingCart, User } from "lucide-react";
+import { ShoppingCart, Store, User } from "lucide-react";
 import { listCartItems, listShopCategories } from "@kmo/shared/api";
 import { mainCategories } from "@kmo/shared/lib";
 import { useAuth } from "@kmo/shared/auth";
+import { useDropshipPanel } from "@/lib/dropship-panel";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -39,6 +40,7 @@ export function SiteHeader() {
 
   const cartCount = cartItems?.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
 
+  const dropshipPanel = useDropshipPanel();
   const loggedIn = !!user && !user.is_anonymous;
   const accountHref = !loggedIn
     ? "/login"
@@ -107,6 +109,17 @@ export function SiteHeader() {
           </div>
 
           <LanguageSwitcher />
+
+          {dropshipPanel ? (
+            <a
+              href={dropshipPanel}
+              aria-label={t.header.dropshipPanel}
+              className="flex shrink-0 items-center gap-1.5 text-[15.5px] font-semibold text-primary"
+            >
+              <Store className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="hidden lg:inline">{t.header.dropshipPanel}</span>
+            </a>
+          ) : null}
 
           <Link
             href={accountHref}

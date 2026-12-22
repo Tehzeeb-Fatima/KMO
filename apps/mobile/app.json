@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Karachi Mart Online",
+    "slug": "kmo-customer",
+    "scheme": "kmo",
+    "version": "0.1.4",
+    "platforms": ["android", "web"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.karachimartonline.app",
+      "versionCode": 5,
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive.png", "backgroundColor": "#ffffff" }
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-video",
+      "expo-web-browser",
+      ["expo-splash-screen", { "image": "./assets/logo.png", "imageWidth": 140, "backgroundColor": "#ffffff" }],
+      ["expo-image-picker", { "cameraPermission": "KMO uses the camera to photograph items you sell or want to exchange.", "photosPermission": false, "microphonePermission": false }],
+      ["expo-media-library", { "photosPermission": false, "savePhotosPermission": false, "granularPermissions": [] }],
+      "expo-sharing"
+    ]
+  }
+}

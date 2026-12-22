@@ -856,6 +856,8 @@ export interface Database {
           courier_requested_at: string | null;
           courier_approved_at: string | null;
           courier_live_status: string | null;
+          courier_partner_tracking_id: string | null;
+          dropship_order_id: string | null;
           courier_expected_delivery: string | null;
           created_at: string;
         };
@@ -1109,6 +1111,7 @@ export interface Database {
           dc_reminder_enabled: boolean;
           founder_delivery_enabled: boolean;
           home_deal_links: string[];
+          app_slider_links: string[];
           founder_delivery_fee: number;
           product_discounts_enabled: boolean;
           sale_tag_text: string | null;
@@ -1147,6 +1150,7 @@ export interface Database {
           dc_reminder_enabled?: boolean;
           founder_delivery_enabled?: boolean;
           home_deal_links?: string[];
+          app_slider_links?: string[];
           founder_delivery_fee?: number;
           sale_tag_text?: string | null;
           dc_info_popup_enabled?: boolean;
@@ -1184,6 +1188,7 @@ export interface Database {
           dc_reminder_enabled?: boolean;
           founder_delivery_enabled?: boolean;
           home_deal_links?: string[];
+          app_slider_links?: string[];
           founder_delivery_fee?: number;
           sale_tag_text?: string | null;
           dc_info_popup_enabled?: boolean;
@@ -1333,6 +1338,27 @@ export interface Database {
           created_by?: string | null;
           created_at?: string;
         };
+        Relationships: [];
+      };
+      price_change_requests: {
+        Row: {
+          id: string;
+          client_ref: string;
+          product_id: string;
+          old_price: number;
+          old_compare_at_price: number | null;
+          new_price: number;
+          new_compare_at_price: number | null;
+          note: string | null;
+          noted_at: string;
+          submitted_by: string;
+          submitted_at: string;
+          status: "pending" | "approved" | "rejected";
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       reviews: {
@@ -1761,6 +1787,31 @@ export interface Database {
       };
       admin_set_product_discounts: {
         Args: { p_enabled: boolean };
+        Returns: number;
+      };
+      price_update_vendors: {
+        Args: Record<string, never>;
+        Returns: { id: string; store_name: string; products: number }[];
+      };
+      price_update_products: {
+        Args: { p_vendor_id: string };
+        Returns: {
+          id: string;
+          name: string;
+          sku: string | null;
+          price: number;
+          compare_at_price: number | null;
+          status: string;
+          category: string | null;
+          image_url: string | null;
+        }[];
+      };
+      submit_price_changes: {
+        Args: { p_items: unknown };
+        Returns: number;
+      };
+      review_price_changes: {
+        Args: { p_ids: string[]; p_approve: boolean };
         Returns: number;
       };
       top_categories: {

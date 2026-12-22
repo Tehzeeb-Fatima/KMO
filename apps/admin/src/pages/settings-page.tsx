@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   deleteDefaultDeliveryRate,
@@ -19,10 +20,44 @@ import { useAuth } from "@kmo/shared/auth";
 import { categoryOptions, DELIVERY_CITY_OPTIONS } from "@kmo/shared/lib";
 import { supabase } from "../lib/supabase";
 import { OrderPushNotificationsCard } from "../components/order-push-notifications-card";
+import { HomeSettings } from "../components/home-settings";
+import { DropshipSettingsCard } from "../components/dropship-settings-card";
 
 const CUSTOMER_URL = import.meta.env.VITE_CUSTOMER_URL ?? "https://karachimartonline.com";
 
+const TABS = [
+  { key: "general", label: "General" },
+  { key: "home", label: "Home page" },
+] as const;
+
 export function SettingsPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "home" ? "home" : "general";
+  return (
+    <div>
+      <div role="tablist" aria-label="Settings" className="mb-5 flex gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setParams(t.key === "general" ? {} : { tab: t.key }, { replace: true })}
+            className={`rounded-full px-4 py-2 text-[13px] font-bold ${
+              tab === t.key ? "bg-primary text-white" : "border border-border bg-white text-ink-dark"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "home" ? <HomeSettings unused={<SettingsCards part="unused-home" />} /> : <SettingsCards part="general" />}
+    </div>
+  );
+}
+
+/** "unused-home" holds three older home page cards that the current home page doesn't show. */
+function SettingsCards({ part }: { part: "general" | "unused-home" }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: settings } = useQuery({
@@ -227,10 +262,9 @@ export function SettingsPage() {
     },
   });
 
-  return (
-    <div className="flex max-w-[640px] flex-col gap-4">
-      <OrderPushNotificationsCard />
-
+  if (part === "unused-home") {
+    return (
+      <div className="flex max-w-[640px] flex-col gap-4">
       <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-surface p-[22px_24px]">
         <p className="text-[15px] font-bold text-ink">Homepage hero boxes</p>
         <p className="text-xs text-muted">The three boxes under the homepage banner (headline, COD and vendor of the week).</p>
@@ -354,6 +388,15 @@ export function SettingsPage() {
           {bottomCategorySaved ? <span className="text-[12px] font-bold text-success">Saved</span> : null}
         </div>
       </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex max-w-[640px] flex-col gap-4">
+      <OrderPushNotificationsCard />
+
+      <DropshipSettingsCard />
 
       <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-surface p-[22px_24px]">
         <p className="text-[15px] font-bold text-ink">Platform commission</p>

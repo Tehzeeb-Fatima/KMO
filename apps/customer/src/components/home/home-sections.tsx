@@ -12,11 +12,13 @@ import {
   listCategories,
   listShopVendors,
   listActiveTestimonials,
+  promotionProductFilter,
+  type PromotionWithLinks,
   toPricingPromotions,
   type BannerRow,
 } from "@kmo/shared/api";
-import { CATEGORY_ICONS, cardPricing, cdnImage, listingCards, mainCategories, uniqueByName, type CategoryIconKey } from "@kmo/shared/lib";
-import { ProductCardImage } from "@kmo/shared/ui";
+import { CATEGORY_ICONS, cardPricing, cdnImage, homeSlotCategory, listingCards, mainCategories, mixShops, uniqueByName, type CategoryIconKey, type HomeSlot } from "@kmo/shared/lib";
+import { Countdown, ProductCardImage } from "@kmo/shared/ui";
 import { supabase } from "@/lib/supabase";
 import { AddToCartButton } from "@/components/product-card-actions";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -36,6 +38,8 @@ const EN = {
   vendors: "Featured vendors",
   allVendors: "View all vendors",
   visit: "Visit",
+  viewAll: "View all",
+  endsIn: "Ends in",
   clayTag: "NATURAL CLAY COOKWARE",
   clayTitle: "Mitti ke bartan, asli swad ke liye.",
   clayText: "Handi, karahi, cooking pots, cookware sets and drinkware — made from natural clay.",
@@ -68,6 +72,8 @@ const UR: typeof EN = {
   vendors: "نمایاں وینڈرز",
   allVendors: "تمام وینڈرز دیکھیں",
   visit: "دیکھیں",
+  viewAll: "سب دیکھیں",
+  endsIn: "ختم ہونے میں",
   clayTag: "قدرتی مٹی کے برتن",
   clayTitle: "مٹی کے برتن، اصلی سواد کے لیے۔",
   clayText: "ہانڈی، کڑاہی، پکانے کے برتن، سیٹ اور گلاس — قدرتی مٹی سے بنے۔",
@@ -487,6 +493,98 @@ export function DiscountedItems({ pricing }: { pricing: Pricing }) {
           {c.allDiscounted} <Arrow />
         </Link>
       </div>
+    </section>
+  );
+}
+
+/** Products a home section can show: in stock, with a photo, from an open shop. */
+function useSectionProducts(key: string, filter: Parameters<typeof cachedProducts>[0], enabled: boolean) {
+  const openShops = useOpenShops();
+  const { data } = useQuery({
+    queryKey: ["home-section", key],
+    queryFn: async () =>
+      uniqueByName(await cachedProducts({ ...filter, sort: "newest", limit: 60 })).filter(
+        (p) => p.product_images.length && (p.stock_quantity === null || p.stock_quantity > 0),
+      ),
+    enabled,
+  });
+  return data && openShops ? mixShops(data.filter((p) => openShops.has(p.vendor_id))) : [];
+}
+
+const SECTION_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6";
+
+/** A category admin placed here in Admin > Categories; nothing when the place is off. */
+export function HomeCategory({ slot, pricing }: { slot: HomeSlot; pricing: Pricing }) {
+  const c = useCopy();
+  const { data: shop } = useQuery({ queryKey: ["shop-categories"], queryFn: () => cachedShopCategories() });
+  const category = homeSlotCategory(shop ?? [], slot);
+  const shown = useSectionProducts(`category-${category?.id}`, { categoryId: category?.id }, !!category).slice(0, 12);
+  if (!category || !shown.length) return null;
+  return (
+    <section className={`${SECTION} ${slot === 30 ? "pb-10 sm:pb-14" : ""}`}>
+      <h2 className={`${HEADING} mb-4 sm:mb-5`}>{category.name}</h2>
+      <div className={SECTION_GRID}>
+        {shown.map((p, i) => (
+          <HomeCard key={p.id} product={p} pricing={pricing} className={i > 5 ? "max-sm:hidden" : ""} />
+        ))}
+      </div>
+      <div className="mt-4 flex justify-center sm:mt-5">
+        <Link href={`/category/${category.slug}`} className="flex h-[46px] w-full items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-bold text-white sm:w-[420px]">
+          {c.viewAll} <Arrow />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** The first live promotion from Admin > Promotions; nothing when there is none. */
+export function HomePromotion({ promotions, pricing }: { promotions: PromotionWithLinks[]; pricing: Pricing }) {
+  const c = useCopy();
+  const [ended, setEnded] = useState<string | null>(null);
+  const promo = promotions.find((p) => p.id !== ended && new Date(p.ends_at).getTime() > Date.now());
+  const shown = useSectionProducts(`promotion-${promo?.id}`, promo ? promotionProductFilter(promo) : {}, !!promo).slice(0, 6);
+  if (!promo) return null;
+  const href = `/search?promo=${promo.id}`;
+  return (
+    <section className={SECTION}>
+      <Link
+        href={href}
+        className="relative mb-4 flex min-h-[200px] flex-col justify-between gap-4 overflow-hidden rounded-xl bg-primary bg-cover bg-center p-5 text-white sm:mb-5 sm:min-h-[240px] sm:p-8"
+        style={
+          promo.image_url
+            ? {
+                backgroundImage: `linear-gradient(to top, rgba(28,10,42,0.92) 0%, rgba(28,10,42,0.55) 55%, rgba(28,10,42,0.25) 100%), url(${cdnImage(promo.image_url, 1400)})`,
+              }
+            : undefined
+        }
+      >
+        <div className="max-w-[620px]">
+          <span className="inline-block rounded-full bg-accent px-3 py-1 text-[13px] font-extrabold">
+            {promo.badge_text ||
+              (promo.discount_type === "percentage"
+                ? `${Number(promo.discount_value)}% OFF`
+                : `Rs. ${Number(promo.discount_value).toLocaleString()}`)}
+          </span>
+          <h2 className="mt-2.5 text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] [unicode-bidi:plaintext] sm:text-[34px]">{promo.title}</h2>
+          {promo.subtitle ? <span className="mt-1.5 block text-[15px] leading-[1.5] text-white/85 [unicode-bidi:plaintext]">{promo.subtitle}</span> : null}
+        </div>
+        <span className="flex flex-wrap items-end justify-between gap-3">
+          <span>
+            <span className="mb-1 block text-[13px] text-white/75">{c.endsIn}</span>
+            <Countdown endsAt={promo.ends_at} onExpire={() => setEnded(promo.id)} />
+          </span>
+          <span className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-bold text-primary">
+            {c.shopNow} <Arrow />
+          </span>
+        </span>
+      </Link>
+      {shown.length ? (
+        <div className={SECTION_GRID}>
+          {shown.map((p) => (
+            <HomeCard key={p.id} product={p} pricing={pricing} />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -15,3 +15,6 @@ export * from "./category-suggest";
 export * from "./loyalty-tiers";
 export * from "./delivery";
 export * from "./search-rank";
+export * from "./home-slots";
+export * from "./product-link";
+export * from "./product-search";

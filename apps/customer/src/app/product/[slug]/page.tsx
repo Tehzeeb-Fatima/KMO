@@ -32,7 +32,13 @@ export async function generateMetadata({
   }
 
   const price = `Rs. ${product.price.toLocaleString("en-PK")}`;
-  const title = product.seo_title || `${product.name} – ${price} | Buy Online in Karachi`;
+  // A saved SEO title that was cut off ("…" or "...") would show half a name
+  // in Google, so only a complete one is used.
+  const savedTitle = product.seo_title?.trim();
+  const title =
+    savedTitle && !/(\.{3}|…)$/.test(savedTitle)
+      ? savedTitle
+      : `${product.name} – ${price} | Buy Online in Karachi`;
   // Short, English and complete: the start of the vendor's description, then
   // the price and cash on delivery, which is what shoppers compare in results.
   const summary = (product.description ?? "").replace(/\s+/g, " ").trim();

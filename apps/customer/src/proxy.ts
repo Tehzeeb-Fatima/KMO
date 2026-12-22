@@ -11,7 +11,7 @@ const ALWAYS_ALLOWED = ["/maintenance", "/login", "/offline", "/reset-password",
 
 const PREVIEW_COOKIE = "kmo_preview";
 
-// "Site is open" is remembered for a minute, so it isn't asked on every request.
+// "Site is open" is remembered for 5 minutes, so it isn't asked on every request.
 let openUntil = 0;
 
 export async function proxy(request: NextRequest) {
@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
       .maybeSingle();
 
     if (!settings?.maintenance_mode) {
-      if (!error) openUntil = Date.now() + 60_000;
+      if (!error) openUntil = Date.now() + 5 * 60_000;
       return response;
     }
 

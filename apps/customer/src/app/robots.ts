@@ -5,7 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/account", "/cart", "/checkout", "/order-confirmation"],
+      // "/s/" and "/t/": dropshippers' private store and tracking pages
+      disallow: ["/account", "/cart", "/checkout", "/order-confirmation", "/s/", "/t/"],
     },
     sitemap: "https://karachimartonline.com/sitemap.xml",
   };
