@@ -6,6 +6,8 @@ export interface DashboardNavItem {
   key: string;
   label: string;
   to: string;
+  /** Items sharing a group sit under one heading that opens like a dropdown. */
+  group?: string;
 }
 
 export interface DashboardLinkProps {
@@ -19,6 +21,26 @@ const DefaultLink = ({ to, className, children }: DashboardLinkProps) => (
     {children}
   </a>
 );
+
+/** Consecutive runs of items: ungrouped items alone, grouped ones gathered under their group (in first-seen order). */
+function navSections(items: DashboardNavItem[]): { group?: string; items: DashboardNavItem[] }[] {
+  const out: { group?: string; items: DashboardNavItem[] }[] = [];
+  const byGroup = new Map<string, DashboardNavItem[]>();
+  for (const item of items) {
+    if (!item.group) {
+      out.push({ items: [item] });
+      continue;
+    }
+    const list = byGroup.get(item.group);
+    if (list) list.push(item);
+    else {
+      const fresh = [item];
+      byGroup.set(item.group, fresh);
+      out.push({ group: item.group, items: fresh });
+    }
+  }
+  return out;
+}
 
 /**
  * The dark-plum sidebar + white topbar app shell shared by the vendor and
@@ -67,6 +89,37 @@ export function DashboardShell({
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const narrow = collapsed && !drawerOpen;
   const menuRef = React.useRef<HTMLDivElement>(null);
+  // Which sidebar groups the user opened or closed; untouched groups open when they hold the current page.
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({});
+
+  function renderItem(item: DashboardNavItem, sub = false) {
+    const active = item.key === activeKey;
+    return (
+      <span key={item.to} onClick={() => setDrawerOpen(false)}>
+        <LinkComponent
+          to={item.to}
+          className={cn(
+            "flex items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-white/80 transition-colors hover:bg-sidebar-primary/60",
+            sub ? "py-2" : "py-2.5",
+            active && "bg-sidebar-primary text-white",
+            narrow && "justify-center px-0",
+          )}
+        >
+          {sub ? null : (
+            <span
+              className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+                active ? "bg-accent text-white" : "bg-sidebar-accent text-white/80",
+              )}
+            >
+              {item.label.charAt(0)}
+            </span>
+          )}
+          {!narrow && <span className="truncate">{item.label}</span>}
+        </LinkComponent>
+      </span>
+    );
+  }
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -118,29 +171,35 @@ export function DashboardShell({
           )}
         </a>
 
-        <nav className="flex flex-1 flex-col gap-1 px-3" onClick={() => setDrawerOpen(false)}>
-          {navItems.map((item) => {
-            const active = item.key === activeKey;
+        <nav className="flex flex-1 flex-col gap-1 px-3">
+          {navSections(navItems).map((section) => {
+            if (!section.group || narrow) {
+              return section.items.map((item) => renderItem(item));
+            }
+            const hasActive = section.items.some((i) => i.key === activeKey);
+            const open = openGroups[section.group] ?? hasActive;
             return (
-              <LinkComponent
-                key={item.key}
-                to={item.to}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-white/80 transition-colors hover:bg-sidebar-primary/60",
-                  active && "bg-sidebar-primary text-white",
-                  narrow && "justify-center px-0",
-                )}
-              >
-                <span
+              <div key={"g:" + section.group}>
+                <button
+                  type="button"
+                  onClick={() => setOpenGroups((g) => ({ ...g, [section.group!]: !open }))}
                   className={cn(
-                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold",
-                    active ? "bg-accent text-white" : "bg-sidebar-accent text-white/80",
+                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-white transition-colors hover:bg-sidebar-primary/60",
+                    hasActive && !open && "bg-sidebar-primary/40",
                   )}
                 >
-                  {item.label.charAt(0)}
-                </span>
-                {!narrow && <span className="truncate">{item.label}</span>}
-              </LinkComponent>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-bold text-white/80">
+                    {section.group.charAt(0)}
+                  </span>
+                  <span className="flex-1 truncate">{section.group}</span>
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} strokeWidth={2.5} />
+                </button>
+                {open ? (
+                  <div className="ml-5 mt-1 flex flex-col gap-0.5 border-l border-white/10 pl-2">
+                    {section.items.map((item) => renderItem(item, true))}
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </nav>
