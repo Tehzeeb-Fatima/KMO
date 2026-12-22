@@ -17,6 +17,7 @@ import { OverviewPage } from "./pages/overview-page";
 import { CustomersPage } from "./pages/customers-page";
 import { JourneyPage } from "./pages/journey-page";
 import { DropshippersPage } from "./pages/dropshippers-page";
+import { DropshipperDetailPage } from "./pages/dropshipper-detail-page";
 import { DropshipOrdersPage } from "./pages/dropship-orders-page";
 import { DropshipGrowthPage } from "./pages/dropship-growth-page";
 import { ProductsModerationPage } from "./pages/products-page";
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="customers" element={<ModuleRoute module="customers"><CustomersPage /></ModuleRoute>} />
         <Route path="journey" element={<ModuleRoute module="journey"><JourneyPage /></ModuleRoute>} />
         <Route path="dropshippers" element={<ModuleRoute module="dropshippers"><DropshippersPage /></ModuleRoute>} />
+        <Route path="dropshippers/:id" element={<ModuleRoute module="dropshippers"><DropshipperDetailPage /></ModuleRoute>} />
         <Route path="dropship-orders" element={<ModuleRoute module="dropship-orders"><DropshipOrdersPage /></ModuleRoute>} />
         <Route path="dropship-growth" element={<ModuleRoute module="dropshippers"><DropshipGrowthPage /></ModuleRoute>} />
         <Route path="users" element={<ModuleRoute module="users"><UsersPage /></ModuleRoute>} />

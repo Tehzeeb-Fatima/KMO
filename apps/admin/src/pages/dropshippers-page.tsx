@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   adminCreateDropshipper,
@@ -140,7 +141,7 @@ function People() {
           <div key={d.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#F5F0EE] px-5 py-4 text-[13px] first:border-t-0">
             <div className="min-w-[220px] flex-1">
               <p className="font-bold text-ink-dark">
-                {d.full_name}
+                <Link to={`/dropshippers/${d.id}`} className="hover:text-primary hover:underline">{d.full_name}</Link>
                 {d.business_name ? <span className="font-normal text-muted"> · {d.business_name}</span> : null}
               </p>
               <p className="break-all text-muted">
