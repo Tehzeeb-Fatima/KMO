@@ -10,6 +10,7 @@ const SOCIAL_LINKS = [
   { href: "https://www.tiktok.com/@karachi.mart.online", label: "TikTok", path: "M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.7 5.7 0 1 0 4.9 5.7V9.1a7.4 7.4 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.2-1.6Z" },
 ];
 
+const DROPSHIP_URL = process.env.NEXT_PUBLIC_DROPSHIP_URL ?? "https://dropship.karachimartonline.com";
 const VENDOR_URL = process.env.NEXT_PUBLIC_VENDOR_URL ?? "https://vendor.karachimartonline.com";
 
 export function SiteFooter() {
@@ -40,6 +41,8 @@ export function SiteFooter() {
         { href: `${VENDOR_URL}/signup`, label: t.footer.becomeVendor },
         { href: VENDOR_URL, label: t.footer.vendorDashboard },
         { href: "/vendor-agreement", label: t.footer.vendorAgreement },
+        { href: `${DROPSHIP_URL}/signup`, label: ur ? "ڈراپ شپر بنیں" : "Become a dropshipper" },
+        { href: DROPSHIP_URL, label: ur ? "ڈراپ شپر پینل" : "Dropshipper panel" },
       ],
     },
     {
