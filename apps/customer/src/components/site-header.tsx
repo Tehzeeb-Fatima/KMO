@@ -104,7 +104,7 @@ export function SiteHeader() {
             <span className="h-[7px] w-[7px] rounded-full bg-accent" />
             <span className="leading-[1.25]">
               <span className="block text-[12px] text-muted-table">{t.header.deliverTo}</span>
-              <span className="block text-[15px] font-bold text-ink-dark">{t.header.city}</span>
+              <span className="block text-[15px] font-bold text-ink-dark">{t.header.country}</span>
             </span>
           </div>
 
@@ -147,7 +147,7 @@ export function SiteHeader() {
       <div className="flex items-center gap-1.5 bg-surface px-4 pb-2 lg:hidden">
         <span className="h-[6px] w-[6px] shrink-0 rounded-full bg-accent" />
         <span className="text-[13px] text-muted-table">
-          {t.header.deliverTo} <span className="font-bold text-ink-dark">{t.header.city}</span>
+          {t.header.deliverTo} <span className="font-bold text-ink-dark">{t.header.country}</span>
         </span>
       </div>
 
