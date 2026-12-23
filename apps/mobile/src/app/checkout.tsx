@@ -23,6 +23,7 @@ import { friendlyError } from "@/lib/friendly-error";
 import { useLang } from "@/lib/i18n";
 import { addressDraft, useCart } from "@/lib/shop";
 import { supabase } from "@/lib/supabase";
+import { track } from "@/lib/track";
 import { C, rs, S } from "@/lib/theme";
 import { orderTotals } from "@/lib/totals";
 import { AddressFields, addressMissing, EMPTY_ADDRESS, Radio } from "@/ui/address-form";
@@ -57,6 +58,14 @@ export default function Checkout() {
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const claimed = useRef<string | null>(null);
+  // Customer journey: "opened checkout", once per product, when the cart has loaded.
+  const checkoutTracked = useRef(false);
+  const productIds = [...new Set(items.map((i) => i.products.id))];
+  useEffect(() => {
+    if (checkoutTracked.current || productIds.length === 0) return;
+    checkoutTracked.current = true;
+    for (const id of productIds) void track("checkout_view", id);
+  }, [productIds.join(",")]);
 
   // bring back an address typed as a guest before signing in
   useEffect(() => {
@@ -146,6 +155,7 @@ export default function Checkout() {
     },
     onSuccess: async (r) => {
       const wasGuest = guest;
+      for (const id of productIds) void track("order_placed", id);
       // the guest is a real customer now: pick up the new session
       if (wasGuest) await supabase.auth.refreshSession().catch(() => {});
       void qc.invalidateQueries();
