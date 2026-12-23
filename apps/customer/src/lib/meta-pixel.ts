@@ -24,9 +24,15 @@ const JOURNEY: Record<string, JourneyEvent> = {
 function trackJourney(name: string, params?: Record<string, unknown>): void {
   const step = JOURNEY[name];
   if (!step) return;
-  const ids = params?.content_ids;
-  const productId = step === "order_placed" || step === "checkout_view" ? null : Array.isArray(ids) && typeof ids[0] === "string" ? ids[0] : null;
-  track(step, productId);
+  const ids = (Array.isArray(params?.content_ids) ? params.content_ids : []).filter((x): x is string => typeof x === "string");
+  // Checkout and order: one step per product, so the journey shows what was bought.
+  if (step === "order_placed" || step === "checkout_view") {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) track(step, null);
+    for (const id of unique) track(step, id);
+    return;
+  }
+  track(step, ids[0] ?? null);
 }
 
 export function trackEvent(name: string, params?: Record<string, unknown>, eventId?: string): void {
