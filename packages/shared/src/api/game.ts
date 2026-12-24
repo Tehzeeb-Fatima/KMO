@@ -64,3 +64,11 @@ export async function adminListGamePlays(supabase: Client): Promise<AdminGamePla
   if (error) throw error;
   return (data as AdminGamePlay[] | null) ?? [];
 }
+
+/** Admin: delete game records. Plays whose code was used on an order are kept.
+ * Returns how many were deleted. */
+export async function adminDeleteGamePlays(supabase: Client, ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc("admin_delete_game_plays", { p_ids: ids });
+  if (error) throw error;
+  return Number(data ?? 0);
+}

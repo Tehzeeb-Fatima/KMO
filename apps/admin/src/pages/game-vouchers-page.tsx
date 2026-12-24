@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { adminListGamePlays, type AdminGamePlay } from "@kmo/shared/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { adminDeleteGamePlays, adminListGamePlays, type AdminGamePlay } from "@kmo/shared/api";
 import { supabase } from "../lib/supabase";
 
 type Filter = "all" | "won" | "used" | "unused";
@@ -24,6 +24,33 @@ export function GameVouchersPage() {
     queryKey: ["admin-game-plays"],
     queryFn: () => adminListGamePlays(supabase),
   });
+  const qc = useQueryClient();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [note, setNote] = useState<string | null>(null);
+  const del = useMutation({
+    mutationFn: (ids: string[]) => adminDeleteGamePlays(supabase, ids),
+    onSuccess: (n, ids) => {
+      setPicked(new Set());
+      setNote(
+        n < ids.length
+          ? `${n} deleted. ${ids.length - n} kept because their code was used on an order.`
+          : `${n} deleted.`,
+      );
+      qc.invalidateQueries({ queryKey: ["admin-game-plays"] });
+    },
+    onError: (e) => setNote((e as Error).message),
+  });
+  const ask = (ids: string[]) => {
+    if (!ids.length) return;
+    if (window.confirm(ids.length === 1 ? "Delete this game record?" : `Delete ${ids.length} game records?`)) del.mutate(ids);
+  };
+  const toggle = (id: string) =>
+    setPicked((old) => {
+      const next = new Set(old);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const plays = data ?? [];
   const stats = useMemo(() => {
@@ -83,6 +110,25 @@ export function GameVouchersPage() {
               {label}
             </button>
           ))}
+          {shown.length ? (
+            <label className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
+              <input
+                type="checkbox"
+                checked={shown.every((p) => picked.has(p.id))}
+                onChange={(e) => setPicked(e.target.checked ? new Set(shown.map((p) => p.id)) : new Set())}
+              />
+              Select all
+            </label>
+          ) : null}
+          {picked.size ? (
+            <button
+              onClick={() => ask([...picked])}
+              disabled={del.isPending}
+              className="rounded-full bg-danger px-3 py-1 text-[12px] font-bold text-white disabled:opacity-60"
+            >
+              Delete selected ({picked.size})
+            </button>
+          ) : null}
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -91,6 +137,7 @@ export function GameVouchersPage() {
           />
         </div>
 
+        {note ? <p className="border-b border-border px-5 py-2 text-[12.5px] font-semibold text-primary">{note}</p> : null}
         {isLoading ? (
           <p className="px-5 py-6 text-[13px] text-muted">Loading…</p>
         ) : error ? (
@@ -104,6 +151,7 @@ export function GameVouchersPage() {
               return (
                 <div key={p.id} className="flex flex-col gap-2 px-5 py-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label="Select" />
                     <span className="text-[14px] font-bold text-ink-dark">{p.name}</span>
                     <span className="text-[13px] text-muted">{p.email}</span>
                     <span className="text-[13px] font-bold text-primary">Score {p.score ?? "–"}</span>
@@ -114,6 +162,15 @@ export function GameVouchersPage() {
                     ) : null}
                     <span className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${st.cls}`}>{st.label}</span>
                     <span className="ml-auto text-[12px] text-muted">Played {when(p.started_at)}</span>
+                    {p.voucher?.used_at ? null : (
+                      <button
+                        onClick={() => ask([p.id])}
+                        disabled={del.isPending}
+                        className="text-[12px] font-bold text-danger underline disabled:opacity-60"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                   {p.voucher?.orders.map((o) => (
                     <div key={o.id} className="rounded-lg bg-surface-alt px-3 py-2 text-[12.5px]">

@@ -159,3 +159,28 @@ as $$
 $$;
 revoke all on function public.preview_game_voucher(text, text) from public;
 grant execute on function public.preview_game_voucher(text, text) to authenticated;
+
+-- Admin: delete game records (e.g. test plays). A play whose code was used on
+-- an order is kept, so the order's discount stays explained.
+create or replace function public.admin_delete_game_plays(p_ids uuid[])
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare n int;
+begin
+  if not (public.is_admin(auth.uid()) or public.staff_can('orders')) then
+    raise exception 'not allowed';
+  end if;
+  delete from public.game_plays gp
+  where gp.id = any(p_ids)
+    and not exists (
+      select 1 from public.game_vouchers gv where gv.play_id = gp.id and gv.used_at is not null
+    );
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.admin_delete_game_plays(uuid[]) from public;
+grant execute on function public.admin_delete_game_plays(uuid[]) to authenticated;
