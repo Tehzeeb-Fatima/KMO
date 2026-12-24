@@ -51,7 +51,7 @@ function gen(seed: number): Drop[] {
   const out: Drop[] = [];
   let t = 0;
   while (t < GAME_SECONDS) {
-    const bad = rng() < 0.35;
+    const bad = rng() < 0.30;
     let p: number;
     if (bad) {
       rng(); // which bad emoji
@@ -64,7 +64,7 @@ function gen(seed: number): Drop[] {
     rng(); // x position
     rng(); // fall speed
     out.push({ t, p, bad });
-    t += Math.max(0.17, 0.34 - t * 0.009);
+    t += Math.max(0.2, 0.36 - t * 0.008);
   }
   return out;
 }
