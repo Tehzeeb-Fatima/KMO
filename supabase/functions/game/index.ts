@@ -29,7 +29,7 @@ const VOUCHER_DAYS = 30;
 
 // Score slabs → % off. Keep in step with SLABS in apps/customer/public/game.html.
 const SLABS: [number, number, number][] = [
-  [180, 240, 5],
+  [120, 240, 5],
   [241, 260, 10],
   [261, 290, 15],
   [291, 500, 17],

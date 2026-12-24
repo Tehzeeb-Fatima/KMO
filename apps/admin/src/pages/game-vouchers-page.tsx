@@ -7,7 +7,7 @@ type Filter = "all" | "won" | "used" | "unused";
 
 function status(p: AdminGamePlay): { label: string; cls: string } {
   if (!p.finished_at) return { label: "Did not finish", cls: "bg-surface-alt text-muted" };
-  if (!p.voucher) return { label: "No code (under 180)", cls: "bg-surface-alt text-muted" };
+  if (!p.voucher) return { label: "No code (under 120)", cls: "bg-surface-alt text-muted" };
   if (p.voucher.used_at) return { label: "Used", cls: "bg-success/15 text-success" };
   if (new Date(p.voucher.expires_at) < new Date()) return { label: "Expired", cls: "bg-danger/10 text-danger" };
   return { label: "Not used yet", cls: "bg-warning/15 text-warning" };
@@ -47,7 +47,7 @@ export function GameVouchersPage() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] text-muted">
-        Players of KMO Bazaar Dash (karachimartonline.com/game). Unlimited games; one code per email (a better score raises its %). 180–240 = 5% · 241–260 = 10% ·
+        Players of KMO Bazaar Dash (karachimartonline.com/game). Unlimited games; one code per email (a better score raises its %). 120–240 = 5% · 241–260 = 10% ·
         261–290 = 15% · 291+ = 17%. A code works once, for the same email, on Rs.2,500+ of products. KMO pays the discount.
       </p>
 

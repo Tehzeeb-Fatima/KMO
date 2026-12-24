@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <h1>Bazaar Dash</h1>
       <p>Catch the items, win up to 17% off!</p>
       <div class="slabs">
-        <div><b>180+</b><span>5% off</span></div>
+        <div><b>120+</b><span>5% off</span></div>
         <div><b>241+</b><span>10% off</span></div>
         <div><b>261+</b><span>15% off</span></div>
         <div><b>291+</b><span>17% off</span></div>
@@ -149,7 +149,7 @@ async function finish(){run=false;$('vbox').hidden=true;$('vmsg').textContent='C
   if(j.code){$('vpct').textContent=`You won ${j.percent}% off!`;$('vcode').textContent=j.code;
    $('vnote').textContent=`Use it once at checkout on an order of Rs.${Number(j.minOrder).toLocaleString()} or more, logged in with the same email. Valid till ${new Date(j.expiresAt).toLocaleDateString()}.`;
    $('vbox').hidden=false;$('vmsg').textContent=j.message||''}
-  else $('vmsg').textContent=j.message||'Score 180 or more to win a discount code.'}
+  else $('vmsg').textContent=j.message||'Score 120 or more to win a discount code.'}
  catch(e){$('vmsg').textContent=e.message}
  if(score>best){best=score;try{localStorage.setItem('kmoBest',best)}catch(e){}}
  let R=RANKS[0];for(const r of RANKS)if(score>=r[0])R=r;const rk=R[1];
