@@ -39,10 +39,6 @@ Deno.serve(async (req: Request) => {
   });
   const { data: userData, error: userError } = await caller.auth.getUser();
   if (userError || !userData.user) return json({ error: "Please sign in again." }, 401);
-  if (!userData.user.is_anonymous) {
-    return json({ error: "This account already has an email." }, 400);
-  }
-
   let body: { email?: string; redirectTo?: string };
   try {
     body = await req.json();
@@ -50,6 +46,21 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid JSON body" }, 400);
   }
   const email = (body.email ?? "").trim().toLowerCase();
+
+  // Already claimed (an earlier checkout try saved the email, then the order
+  // failed): same email carries on, a different one is explained.
+  if (!userData.user.is_anonymous) {
+    const current = (userData.user.email ?? "").toLowerCase();
+    if (current && current === email) return json({ ok: true, alreadyClaimed: true });
+    return json(
+      {
+        error: current
+          ? `This checkout is already saved under ${current}. Use that email, or refresh the page and sign out to use another.`
+          : "This account already has an email.",
+      },
+      400,
+    );
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: "Please enter a valid email address." }, 400);
   }

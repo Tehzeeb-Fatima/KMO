@@ -219,6 +219,7 @@ export const UR: Record<string, string> = {
   Coupon: "کوپن",
   "Coupon code": "کوپن کوڈ",
   "Game discount": "گیم ڈسکاؤنٹ",
+  "Your game code doesn't match this email. Use the email you played the game with, or remove the code.": "آپ کا گیم کوڈ اس ای میل سے میچ نہیں کرتا۔ وہی ای میل لکھیں جس سے گیم کھیلی تھی، یا کوڈ ہٹا دیں۔",
   "Game code works on orders of Rs.{n} or more.": "گیم کوڈ Rs.{n} یا اس سے زیادہ کے آرڈر پر چلتا ہے۔",
   "This game code doesn't match your email. Use the email you played the game with.": "یہ گیم کوڈ آپ کی ای میل سے میچ نہیں کرتا۔ وہی ای میل استعمال کریں جس سے گیم کھیلی تھی۔",
   "Enter your email above first (the one you played the game with).": "پہلے اوپر اپنی ای میل لکھیں (جس سے گیم کھیلی تھی)۔",

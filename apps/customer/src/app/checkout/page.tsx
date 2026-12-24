@@ -223,10 +223,20 @@ function CheckoutContent() {
         guestEmail = trimmedEmail;
       }
 
+      // Check the game code against the typed email BEFORE the guest becomes an
+      // account, so a wrong email doesn't leave a half-made account behind.
+      if (guestEmail && gameVoucher && subtotal >= gameVoucher.min_order) {
+        const v = await previewGameVoucher(supabase, gameVoucher.code, guestEmail);
+        if (!v || v.status !== "ok")
+          throw new Error("Your game code doesn't match this email. Use the email you played the game with, or remove the code.");
+      }
+
       const addressId = usingNewAddress ? await saveNewAddress() : effectiveAddressId!;
 
       if (guestEmail) {
         await claimGuestAccount(supabase, guestEmail, `${window.location.origin}/reset-password`);
+        // The session now carries the email (place_order and retries see it).
+        await supabase.auth.refreshSession().catch(() => {});
       }
 
       return placeOrder(supabase, {

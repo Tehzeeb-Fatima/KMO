@@ -155,6 +155,11 @@ export default function Checkout() {
         setAdding(false);
         addressId = made.id;
       }
+      // game code must match the typed email before the guest becomes an account
+      if (guest && game.data && sums.gameMinMet) {
+        const v = await previewGameVoucher(supabase, game.data.code, mail);
+        if (!v || v.status !== "ok") throw new Error(t("Your game code doesn't match this email. Use the email you played the game with, or remove the code."));
+      }
       if (guest && claimed.current !== mail) {
         await claimGuestAccount(supabase, mail, `${SITE}/reset-password`);
         claimed.current = mail;
