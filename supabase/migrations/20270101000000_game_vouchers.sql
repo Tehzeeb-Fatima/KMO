@@ -124,3 +124,8 @@ end;
 $$;
 revoke all on function public.admin_game_plays() from public;
 grant execute on function public.admin_game_plays() to authenticated;
+
+-- The start screen asks only for the email now: name is optional.
+alter table public.game_plays drop constraint if exists game_plays_name_check;
+alter table public.game_plays alter column name set default '';
+alter table public.game_plays add constraint game_plays_name_len check (char_length(name) <= 60);

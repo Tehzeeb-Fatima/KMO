@@ -17,7 +17,8 @@ export async function getSharedScore(id: string): Promise<SharedScore | null> {
     });
     if (!res.ok) return null;
     const rows = (await res.json()) as SharedScore[];
-    return rows[0] ?? null;
+    const r = rows[0];
+    return r ? { ...r, first_name: r.first_name?.trim() || "A KMO shopper" } : null;
   } catch {
     return null;
   }

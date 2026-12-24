@@ -103,9 +103,8 @@ Deno.serve(async (req: Request) => {
   if (body.action === "start") {
     const name = String(body.name ?? "").trim().replace(/\s+/g, " ");
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (name.length < 2 || name.length > 60 || /[<>]/.test(name)) {
-      return json({ error: "Please enter your name." }, 400);
-    }
+    // Name is optional (the start screen only asks for the email).
+    if (name.length > 60 || /[<>]/.test(name)) return json({ error: "Bad request" }, 400);
     if (email.length > 160 || !EMAIL_RE.test(email)) {
       return json({ error: "Please enter a correct email, e.g. name@gmail.com" }, 400);
     }

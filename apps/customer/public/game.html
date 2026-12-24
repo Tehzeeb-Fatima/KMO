@@ -50,10 +50,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--em);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 .web{font-size:13px;color:#7a6a8a}
-.form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
-.form input{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #e6d6f2;font:600 16px Poppins,sans-serif;background:#fff;color:var(--ink)}
+.form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:6px}
+.form input{min-height:50px;padding:0 16px;border-radius:14px;border:2px solid #e6d6f2;text-align:center;box-shadow:0 2px 0 #f1e2d0;font:600 16px Poppins,sans-serif;background:#fff;color:var(--ink)}
 .form input:focus{outline:none;border-color:var(--em2)}
-.err{color:#d93025;font-size:14px;font-weight:600;min-height:18px}
+.err{color:#d93025;font-size:14px;font-weight:600;min-height:18px;margin-top:-2px}
 .small{font-size:12px;color:#7a6a8a;max-width:320px}
 .vbox{display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;border:2px solid var(--gold);border-radius:16px;padding:12px 14px;max-width:340px}
 .vbox[hidden]{display:none}
@@ -71,15 +71,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <canvas id="cv"></canvas>
     <div class="ov" id="start">
       <h1>Bazaar Dash</h1>
-      <p>Drag the KMO box to catch orders. 20 seconds!</p>
-      <div class="legend">
-        <span>👗 💍 🎧 🏺 💵</span><span>+1 to +10</span>
-        <span class="bad">🚧 ❌</span><span class="bad">−20 to −30</span>
-      </div>
-      <p class="small"><b>Win up to 17% off:</b> 180+ = 5% · 241+ = 10% · 261+ = 15% · 291+ = 17%<br>One game per email · code for orders Rs.2,500+</p>
+      <p>Catch the items, win up to 17% off!</p>
       <div class="form">
         <input id="nm" type="text" autocomplete="name" maxlength="60" placeholder="Your name">
-        <input id="em" type="email" autocomplete="email" maxlength="160" placeholder="Your email">
+        <input id="em" type="email" autocomplete="email" inputmode="email" maxlength="160" placeholder="Your email">
         <div class="err" id="err"></div>
       </div>
       <button class="cta" id="go">Start shopping</button>
@@ -133,7 +128,7 @@ stage.addEventListener('pointermove',e=>{if(run)move(e)});
 addEventListener('keydown',e=>{if(!run)return;if(e.key==='ArrowLeft')box.x=Math.max(box.w/2,box.x-30);if(e.key==='ArrowRight')box.x=Math.min(W-box.w/2,box.x+30)});
 function spawn(d,i){const el=20-t;drops.push({i,it:d.it,x:24+d.xr*(W-48),y:-30,v:(190+el*11+d.vr*70)*(d.it.gold?1.3:1),r:22,rot:d.xr*6})}
 async function begin(){if(busy)return;const name=$('nm').value.trim(),email=$('em').value.trim();$('err').textContent='';
- if(name.length<2){$('err').textContent='Please enter your name.';return}
+  if(name.length<2){$('err').textContent='Please enter your name.';$('nm').focus();return}
  if(!/^[^\s@,<>]+@[^\s@,<>]+\.[a-z]{2,}$/i.test(email)){$('err').textContent='Please enter a correct email.';return}
  busy=true;$('go').textContent='Starting…';
  try{const j=await api({action:'start',name,email});playId=j.playId;plan=gen(j.seed);start()}
