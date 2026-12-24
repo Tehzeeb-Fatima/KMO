@@ -124,9 +124,13 @@ function CheckoutContent() {
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
     if (isGameCode(code)) {
+      if (isGuest && !email.trim()) {
+        setCouponError("Enter your email above first (the one you played the game with).");
+        return;
+      }
       try {
-        const v = await previewGameVoucher(supabase, code);
-        if (!v) setCouponError("This game code isn't valid for your account. Log in with the email you played with.");
+        const v = await previewGameVoucher(supabase, code, isGuest ? email : undefined);
+        if (!v) setCouponError("This game code doesn't match your email. Use the email you played the game with.");
         else if (v.status === "used") setCouponError("This game code has already been used.");
         else if (v.status === "expired") setCouponError("This game code has expired.");
         else {

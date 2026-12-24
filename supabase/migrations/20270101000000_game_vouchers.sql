@@ -134,3 +134,28 @@ alter table public.game_plays add constraint game_plays_name_len check (char_len
 drop index if exists public.game_plays_email_uniq;
 create index if not exists game_plays_email_idx on public.game_plays (lower(email));
 create unique index if not exists game_vouchers_email_uniq on public.game_vouchers (lower(email));
+
+-- Guest checkout: the customer types their email on the checkout page (no
+-- account yet), so the preview takes that email. A signed-in customer's own
+-- email always wins. place_order checks again against the account email,
+-- which the guest flow sets before the order is placed.
+drop function if exists public.preview_game_voucher(text);
+create or replace function public.preview_game_voucher(p_code text, p_email text default null)
+returns table (code text, percent numeric, min_order numeric, status text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select gv.code, gv.percent, gv.min_order,
+    case
+      when gv.used_at is not null then 'used'
+      when gv.expires_at < now() then 'expired'
+      else 'ok'
+    end
+  from public.game_vouchers gv
+  where gv.code = upper(trim(p_code))
+    and lower(gv.email) = lower(trim(coalesce(nullif(auth.jwt() ->> 'email', ''), p_email, '')))
+$$;
+revoke all on function public.preview_game_voucher(text, text) from public;
+grant execute on function public.preview_game_voucher(text, text) to authenticated;

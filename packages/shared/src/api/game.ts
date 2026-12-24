@@ -17,9 +17,17 @@ export interface GameVoucherPreview {
   status: "ok" | "used" | "expired";
 }
 
-/** Only finds the code if it belongs to the signed-in customer's email. */
-export async function previewGameVoucher(supabase: Client, code: string): Promise<GameVoucherPreview | null> {
-  const { data, error } = await supabase.rpc("preview_game_voucher", { p_code: code.trim().toUpperCase() });
+/** Only finds the code if it belongs to the signed-in customer's email, or,
+ * for a guest checkout, the email typed on the checkout page. */
+export async function previewGameVoucher(
+  supabase: Client,
+  code: string,
+  guestEmail?: string,
+): Promise<GameVoucherPreview | null> {
+  const { data, error } = await supabase.rpc("preview_game_voucher", {
+    p_code: code.trim().toUpperCase(),
+    p_email: guestEmail?.trim() || null,
+  });
   if (error) throw error;
   const row = (data as GameVoucherPreview[] | null)?.[0];
   return row ? { ...row, percent: Number(row.percent), min_order: Number(row.min_order) } : null;

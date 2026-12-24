@@ -390,7 +390,7 @@ Deno.serve(async (req: Request) => {
       .eq("code", code)
       .maybeSingle();
     if (!gv || (gv.email ?? "").toLowerCase() !== (user.email ?? "").toLowerCase()) {
-      return json({ error: "This game code isn't valid for your account. Log in with the email you played with." }, 400);
+      return json({ error: "This game code doesn't match your email. Use the email you played the game with." }, 400);
     }
     if (gv.used_at) return json({ error: "This game code has already been used." }, 409);
     if (new Date(gv.expires_at) < new Date()) return json({ error: "This game code has expired." }, 400);

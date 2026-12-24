@@ -107,8 +107,9 @@ export default function Checkout() {
   // KMO Bazaar Dash code (GAME-XXXXXX), checked for the signed-in email only.
   const game = useMutation({
     mutationFn: async (c: string) => {
-      const v = await previewGameVoucher(supabase, c);
-      if (!v) throw new Error("This game code isn't valid for your account. Log in with the email you played with.");
+      if (guest && !email.trim()) throw new Error("Enter your email above first (the one you played the game with).");
+      const v = await previewGameVoucher(supabase, c, guest ? email : undefined);
+      if (!v) throw new Error("This game code doesn't match your email. Use the email you played the game with.");
       if (v.status === "used") throw new Error("This game code has already been used.");
       if (v.status === "expired") throw new Error("This game code has expired.");
       return v;
