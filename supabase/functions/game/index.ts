@@ -7,7 +7,7 @@
 // up the points itself. So the most anyone can get, even with a script, is
 // the perfect score of their own random game, never a made-up number.
 //
-// Rules: one game per email (unique index), at most IP_DAILY_LIMIT games per
+// Rules: play any number of times, ONE code per email (raised by better scores), IP_DAILY_LIMIT games per
 // IP per day, a game must last the full 20 seconds, finish only once.
 //
 // verify_jwt = false: players don't have an account yet.
@@ -22,7 +22,7 @@ const CORS_HEADERS = {
 };
 
 const GAME_SECONDS = 20;
-const IP_DAILY_LIMIT = 5;
+const IP_DAILY_LIMIT = 60;
 const MAX_POSSIBLE = 500; // higher than any real game can reach; above it is a forgery
 const MIN_ORDER = 2500;
 const VOUCHER_DAYS = 30;
@@ -109,13 +109,6 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Please enter a correct email, e.g. name@gmail.com" }, 400);
     }
 
-    const { data: existing } = await admin
-      .from("game_plays")
-      .select("id")
-      .ilike("email", email)
-      .maybeSingle();
-    if (existing) return json({ error: "This email has already played. One game per email." }, 409);
-
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
     const ipHash = ip ? await sha256(ip + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!.slice(-16)) : null;
     if (ipHash) {
@@ -137,8 +130,6 @@ Deno.serve(async (req: Request) => {
       .select("id, seed")
       .single();
     if (error || !play) {
-      // Unique index: two starts with the same email at once.
-      if (error?.code === "23505") return json({ error: "This email has already played. One game per email." }, 409);
       return json({ error: "Could not start the game. Please try again." }, 500);
     }
     return json({ playId: play.id, seed: Number(play.seed) });
@@ -184,10 +175,43 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (!done) return json({ error: "This game is already finished." }, 409);
 
-    const percent = percentFor(score);
+    // Play as often as you like, but one code per email: a better score raises
+    // the % of the same code; once the code is used, that email gets no more.
+    const won = percentFor(score);
+    let percent = 0;
     let code: string | null = null;
     let expiresAt: string | null = null;
-    if (percent > 0) {
+    let message: string | null = null;
+    const { data: mine } = await admin
+      .from("game_vouchers")
+      .select("code, percent, expires_at, used_at")
+      .ilike("email", play.email)
+      .maybeSingle();
+    if (mine?.used_at) {
+      message = "You've already used your discount code. Play just for fun!";
+    } else if (mine) {
+      code = mine.code;
+      percent = Number(mine.percent);
+      expiresAt = mine.expires_at;
+      if (won > percent) {
+        const exp = new Date(Date.now() + VOUCHER_DAYS * 86400_000).toISOString();
+        const { data: up } = await admin
+          .from("game_vouchers")
+          .update({ percent: won, play_id: play.id, expires_at: exp })
+          .eq("code", mine.code)
+          .is("used_at", null)
+          .select("code")
+          .maybeSingle();
+        if (up) {
+          percent = won;
+          expiresAt = exp;
+          message = `New best! Your code is now ${won}% off.`;
+        }
+      } else if (won > 0) {
+        message = `Your code stays at ${percent}% off. Beat it for more!`;
+      }
+    } else if (won > 0) {
+      percent = won;
       for (let tries = 0; tries < 5 && !code; tries++) {
         const candidate = `GAME-${randomCode(6)}`;
         const exp = new Date(Date.now() + VOUCHER_DAYS * 86400_000).toISOString();
@@ -206,7 +230,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return json({ score, percent, code, minOrder: MIN_ORDER, expiresAt, shareId });
+    return json({ score, percent, code, minOrder: MIN_ORDER, expiresAt, shareId, message });
   }
 
   return json({ error: "Bad request" }, 400);

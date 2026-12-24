@@ -129,3 +129,8 @@ grant execute on function public.admin_game_plays() to authenticated;
 alter table public.game_plays drop constraint if exists game_plays_name_check;
 alter table public.game_plays alter column name set default '';
 alter table public.game_plays add constraint game_plays_name_len check (char_length(name) <= 60);
+
+-- Play as often as you like; ONE code per email (a better score raises its %).
+drop index if exists public.game_plays_email_uniq;
+create index if not exists game_plays_email_idx on public.game_plays (lower(email));
+create unique index if not exists game_vouchers_email_uniq on public.game_vouchers (lower(email));

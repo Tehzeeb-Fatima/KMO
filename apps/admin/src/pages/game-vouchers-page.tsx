@@ -47,7 +47,7 @@ export function GameVouchersPage() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] text-muted">
-        Players of KMO Bazaar Dash (karachimartonline.com/game). One game per email. 180–240 = 5% · 241–260 = 10% ·
+        Players of KMO Bazaar Dash (karachimartonline.com/game). Unlimited games; one code per email (a better score raises its %). 180–240 = 5% · 241–260 = 10% ·
         261–290 = 15% · 291+ = 17%. A code works once, for the same email, on Rs.2,500+ of products. KMO pays the discount.
       </p>
 

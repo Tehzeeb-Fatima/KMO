@@ -138,8 +138,8 @@ async function finish(){run=false;$('vbox').hidden=true;$('vmsg').textContent='C
  try{const j=await api({action:'finish',playId,caught});score=j.score;shareId=j.shareId;
   if(j.code){$('vpct').textContent=`You won ${j.percent}% off!`;$('vcode').textContent=j.code;
    $('vnote').textContent=`Use it once at checkout on an order of Rs.${Number(j.minOrder).toLocaleString()} or more, logged in with the same email. Valid till ${new Date(j.expiresAt).toLocaleDateString()}.`;
-   $('vbox').hidden=false;$('vmsg').textContent=''}
-  else $('vmsg').textContent='Score 180 or more to win a discount code.'}
+   $('vbox').hidden=false;$('vmsg').textContent=j.message||''}
+  else $('vmsg').textContent=j.message||'Score 180 or more to win a discount code.'}
  catch(e){$('vmsg').textContent=e.message}
  if(score>best){best=score;try{localStorage.setItem('kmoBest',best)}catch(e){}}
  let R=RANKS[0];for(const r of RANKS)if(score>=r[0])R=r;const rk=R[1];
@@ -182,7 +182,7 @@ function draw(){cx.save();if(shake>0)cx.translate((Math.random()-.5)*14*shake/.3
  cx.globalAlpha=1;cx.restore()}
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(e){toast('Copy blocked: '+txt.slice(0,30))}}
-$('go').onclick=begin;$('again').onclick=()=>{$('end').hidden=true;$('em').value='';$('err').textContent='';$('start').hidden=false;$('em').focus()};$('vcopy').onclick=()=>copy($('vcode').textContent,'Code copied!');
+$('go').onclick=begin;$('again').onclick=()=>{$('end').hidden=true;begin().then(()=>{if(!run)$('start').hidden=false})};$('vcopy').onclick=()=>copy($('vcode').textContent,'Code copied!');
 $('share').onclick=async()=>{const rk=$('rk').textContent,url=shareId?`${GAME_URL}/s/${shareId}`:GAME_URL;
  const text=`🛍️ I scored ${score} pts in KMO Bazaar Dash and became a "${rk}"! 🔥 Can you beat me and win up to 17% off?`;
  if(navigator.share){try{await navigator.share({title:'KMO Bazaar Dash',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
