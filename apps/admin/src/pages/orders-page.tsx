@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RETURN_STATUS_LABEL, getReturnPhotoUrls, updateReturnStatus,
+  approveOrders,
+  getOrdersNeedApproval,
+  setOrdersNeedApproval,
   getProductsByIds,
   listAllOrders,
   listDeletedOrders,
@@ -34,8 +37,59 @@ export function OrdersPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <ApprovalBar orders={orders} />
       <OrdersList orders={orders} isLoading={isLoading} onOpen={setSelectedId} />
       <DeletedOrders />
+    </div>
+  );
+}
+
+const waiting = (o: AdminOrderRow) => !o.admin_approved_at && o.status !== "cancelled";
+
+/** New orders wait here until KMO approves them; then the vendor sees them. */
+function ApprovalBar({ orders }: { orders: AdminOrderRow[] | undefined }) {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const setting = useQuery({ queryKey: ["orders-need-approval"], queryFn: () => getOrdersNeedApproval(supabase) });
+  const toggle = useMutation({
+    mutationFn: (on: boolean) => setOrdersNeedApproval(supabase, on),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["orders-need-approval"] }),
+  });
+  const list = (orders ?? []).filter(waiting);
+  const approveAll = useMutation({
+    mutationFn: () => approveOrders(supabase, list.map((o) => o.id)),
+    onSuccess: () => {
+      if (user) for (const o of list) void logAdminAction(supabase, user.id, "order.approve", "order", o.id);
+      void qc.invalidateQueries({ queryKey: ["admin-orders"] });
+    },
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4 text-[13px]">
+      <label className="flex items-center gap-2 font-semibold text-ink-dark">
+        <input
+          type="checkbox"
+          checked={setting.data ?? true}
+          disabled={setting.isLoading || toggle.isPending}
+          onChange={(e) => toggle.mutate(e.target.checked)}
+        />
+        New orders need KMO approval before the vendor sees them
+      </label>
+      <span className="ml-auto font-semibold text-ink-dark">
+        {list.length} waiting for approval
+      </span>
+      {list.length > 0 ? (
+        <button
+          type="button"
+          disabled={approveAll.isPending}
+          onClick={() => confirm(`Approve all ${list.length} waiting orders? Their vendors will see them.`) && approveAll.mutate()}
+          className="rounded-lg bg-primary px-3.5 py-2 text-[12.5px] font-bold text-white disabled:opacity-60"
+        >
+          {approveAll.isPending ? "Approving…" : "Approve all"}
+        </button>
+      ) : null}
+      {toggle.error || approveAll.error ? (
+        <p className="w-full text-xs font-semibold text-danger">{((toggle.error ?? approveAll.error) as Error).message}</p>
+      ) : null}
     </div>
   );
 }
@@ -103,12 +157,14 @@ function OrdersList({
   onOpen: (id: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all" | "waiting">("all");
 
   const filtered = useMemo(() => {
     if (!orders) return [];
     return orders.filter((o) => {
-      if (statusFilter !== "all" && o.status !== statusFilter) return false;
+      if (statusFilter === "waiting") {
+        if (!waiting(o)) return false;
+      } else if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return (
@@ -129,10 +185,11 @@ function OrdersList({
         />
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as OrderStatus | "all")}
+          onChange={(e) => setStatusFilter(e.target.value as OrderStatus | "all" | "waiting")}
           className="rounded-lg border border-border px-[14px] py-[10px] text-[13px] text-ink-dark"
         >
           <option value="all">All statuses</option>
+          <option value="waiting">Waiting for KMO approval</option>
           {(Object.keys(ORDER_STATUS_META) as OrderStatus[]).map((s) => (
             <option key={s} value={s}>
               {ORDER_STATUS_META[s].label}
@@ -178,6 +235,7 @@ function OrdersList({
                 <span className="text-[13px] font-bold text-ink-dark">Rs. {o.total.toLocaleString()}</span>
                 <span className="flex flex-col items-start gap-1">
                   <StatusBadge variant={meta.variant}>{meta.label}</StatusBadge>
+                  {waiting(o) ? <StatusBadge variant="warning">Needs approval</StatusBadge> : null}
                   {o.returns?.[0] ? (
                     <StatusBadge variant="warning">{RETURN_STATUS_LABEL[o.returns[0].status]}</StatusBadge>
                   ) : null}
@@ -258,6 +316,13 @@ function OrderDetail({
 
   const meta = ORDER_STATUS_META[order.status];
   const nextStatus = nextInFlow(order.status);
+  const approve = useMutation({
+    mutationFn: () => approveOrders(supabase, [order.id]),
+    onSuccess: () => {
+      if (user) void logAdminAction(supabase, user.id, "order.approve", "order", order.id);
+      void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+    },
+  });
 
   const returnMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: ReturnStatus }) => updateReturnStatus(supabase, id, status),
@@ -283,6 +348,22 @@ function OrderDetail({
                 <StatusBadge variant="warning">{RETURN_STATUS_LABEL[order.returns[0].status]}</StatusBadge>
               ) : null}
             </div>
+            {waiting(order) ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-surface-alt px-4 py-3">
+                <span className="text-[13px] font-semibold text-ink-dark">
+                  Waiting for KMO approval. {order.vendors?.store_name ?? "The vendor"} can't see this order yet.
+                </span>
+                <button
+                  type="button"
+                  disabled={approve.isPending}
+                  onClick={() => approve.mutate()}
+                  className="rounded-lg bg-primary px-3.5 py-2 text-[12.5px] font-bold text-white disabled:opacity-60"
+                >
+                  {approve.isPending ? "Approving…" : "Approve and send to vendor"}
+                </button>
+                {approve.error ? <span className="text-xs font-semibold text-danger">{(approve.error as Error).message}</span> : null}
+              </div>
+            ) : null}
             <p className="mt-1 text-[12.5px] text-muted">
               Placed{" "}
               {new Date(order.created_at).toLocaleDateString(undefined, {

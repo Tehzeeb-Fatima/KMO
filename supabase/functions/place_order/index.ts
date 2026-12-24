@@ -512,7 +512,7 @@ Deno.serve(async (req: Request) => {
         loyalty_points_to_earn: Math.max(0, pointsToEarn),
         loyalty_rule_id: earnRule?.id ?? null,
       })
-      .select("id, order_number, vendor_id, total")
+      .select("id, order_number, vendor_id, total, admin_approved_at")
       .single();
     if (orderError || !order) {
       // Give back wallet money that didn't end up on an order.
@@ -586,7 +586,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    if (vendorRow?.owner_id) {
+    // Orders waiting for KMO's approval reach the vendor when an admin approves them.
+    if (vendorRow?.owner_id && (order as { admin_approved_at?: string | null }).admin_approved_at) {
       await admin.from("notifications").insert({
         recipient_id: vendorRow.owner_id,
         type: "new_order",

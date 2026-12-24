@@ -123,6 +123,8 @@ export async function listVendorOrders(
 }
 
 export interface AdminOrderRow extends OrderRow {
+  /** null = waiting for KMO's approval; the vendor can't see it yet. */
+  admin_approved_at?: string | null;
   returns?: OrderReturn[];
   order_items: OrderItemRow[];
   vendors: { store_name: string; owner_id: string; phone: string | null } | null;
@@ -184,4 +186,23 @@ export async function listDeletedOrders(supabase: Client): Promise<DeletedOrderR
   const { data, error } = await supabase.rpc("admin_deleted_orders" as never);
   if (error) throw error;
   return data as unknown as DeletedOrderRow[];
+}
+
+/** Admin/orders staff: approve orders so their vendors see them (and get notified). Returns how many were approved. */
+export async function approveOrders(supabase: Client, ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc("admin_approve_orders" as never, { p_ids: ids } as never);
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/** Whether new orders wait for KMO's approval before reaching vendors. */
+export async function getOrdersNeedApproval(supabase: Client): Promise<boolean> {
+  const { data, error } = await supabase.from("platform_settings").select("orders_need_approval" as "*").eq("id", true).maybeSingle();
+  if (error) throw error;
+  return (data as { orders_need_approval?: boolean } | null)?.orders_need_approval !== false;
+}
+
+export async function setOrdersNeedApproval(supabase: Client, on: boolean): Promise<void> {
+  const { error } = await supabase.from("platform_settings").update({ orders_need_approval: on } as never).eq("id", true);
+  if (error) throw error;
 }
