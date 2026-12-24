@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = s
     ? `${s.first_name} scored ${s.score} in KMO Bazaar Dash! Can you beat it?`
     : "KMO Bazaar Dash: play and win up to 17% off";
-  const description = "20-second Karachi bazaar game. Score 120+ and win a discount code for Karachi Mart Online.";
+  const description = "20-second Karachi bazaar game. Score 110+ and win a discount code for Karachi Mart Online.";
   return {
     title,
     description,
@@ -37,7 +37,7 @@ export default async function SharedScorePage({ params }: Props) {
         <h1 className="text-[28px] font-extrabold leading-tight text-primary">Play KMO Bazaar Dash</h1>
       )}
       <p className="text-[15px] text-muted">
-        Catch the bazaar items in 20 seconds. Score 120 or more and win up to 17% off at Karachi Mart Online.
+        Catch the bazaar items in 20 seconds. Score 110 or more and win up to 17% off at Karachi Mart Online.
       </p>
       <a
         href="/game"
