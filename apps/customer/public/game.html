@@ -31,11 +31,11 @@ header img{width:46px;height:46px;object-fit:contain;flex:none}
 #timebar{height:6px;background:#eadcf5}#timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--saf));transition:width .1s linear}
 #stage{position:relative;flex:1;touch-action:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(255,249,242,.96);gap:12px;overflow-y:auto}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:14px 16px;background:rgba(255,249,242,.96);gap:10px;overflow-y:auto}
 .ov[hidden]{display:none}
-.ov h1{font:800 40px/1.05 'Baloo 2',sans-serif;margin:0;color:var(--gold)}
+.ov h1{font:800 32px/1.05 'Baloo 2',sans-serif;margin:0;color:var(--gold)}
 .ov p{margin:0;max-width:330px;color:#3b3346}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px;text-align:left;background:#fff;border:1px solid #f1e2d0;padding:12px;border-radius:14px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;text-align:left;background:#fff;border:1px solid #f1e2d0;padding:10px 12px;border-radius:14px;width:100%;max-width:340px}
 .legend .bad{color:#d93025}
 .cta{min-height:52px;padding:0 26px;border-radius:999px;background:var(--gold);color:#fff;font:800 20px/1 'Baloo 2',sans-serif;box-shadow:0 5px 0 #c46d00}
 .cta:active{transform:translateY(3px);box-shadow:0 2px 0 #c46d00}
@@ -51,7 +51,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast.on{opacity:1}
 .web{font-size:13px;color:#7a6a8a}
 .form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
-.form input{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid #e6d6f2;font:600 16px Poppins,sans-serif;background:#fff;color:var(--ink)}
+.form input{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #e6d6f2;font:600 16px Poppins,sans-serif;background:#fff;color:var(--ink)}
 .form input:focus{outline:none;border-color:var(--em2)}
 .err{color:#d93025;font-size:14px;font-weight:600;min-height:18px}
 .small{font-size:12px;color:#7a6a8a;max-width:320px}
@@ -71,17 +71,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <canvas id="cv"></canvas>
     <div class="ov" id="start">
       <h1>Bazaar Dash</h1>
-      <p>Drag the KMO delivery box to catch orders from verified Karachi vendors. You have 20 seconds!</p>
+      <p>Drag the KMO box to catch orders. 20 seconds!</p>
       <div class="legend">
-        <span>👗 Kurta +1 to +10</span><span>🏺 Clay cookware +1 to +10</span>
-        <span>💍 Jewellery +1 to +10</span><span>🎧 Gadgets +1 to +10</span>
-        <span>💵 COD bonus +1 to +10 (fast!)</span><span></span>
-        <span class="bad">🚧 Traffic jam −20 to −30</span><span class="bad">❌ Fake listing −20 to −30</span>
+        <span>👗 💍 🎧 🏺 💵</span><span>+1 to +10</span>
+        <span class="bad">🚧 ❌</span><span class="bad">−20 to −30</span>
       </div>
-      <p class="small"><b>Win a discount:</b> 180–240 pts = 5% off · 241–260 = 10% · 261–290 = 15% · 291+ = 17%. One game per email. Use the code once on an order of Rs.2,500 or more.</p>
+      <p class="small"><b>Win up to 17% off:</b> 180+ = 5% · 241+ = 10% · 261+ = 15% · 291+ = 17%<br>One game per email · code for orders Rs.2,500+</p>
       <div class="form">
         <input id="nm" type="text" autocomplete="name" maxlength="60" placeholder="Your name">
-        <input id="em" type="email" autocomplete="email" maxlength="160" placeholder="Your email (your discount code is tied to it)">
+        <input id="em" type="email" autocomplete="email" maxlength="160" placeholder="Your email">
         <div class="err" id="err"></div>
       </div>
       <button class="cta" id="go">Start shopping</button>
