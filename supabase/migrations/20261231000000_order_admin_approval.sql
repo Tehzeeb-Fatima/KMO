@@ -9,7 +9,8 @@ alter table public.platform_settings
 
 alter table public.orders
   add column if not exists admin_approved_at timestamptz,
-  add column if not exists admin_approved_by uuid references public.profiles (id) on delete set null;
+  -- No foreign key: a second orders→profiles link would make the API's profiles(...) embed ambiguous.
+  add column if not exists admin_approved_by uuid;
 
 -- Everything placed before this change has already reached its vendor.
 update public.orders set admin_approved_at = created_at where admin_approved_at is null;
