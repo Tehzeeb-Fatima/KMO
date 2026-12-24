@@ -17,6 +17,9 @@ import {
   placeOrder,
   pointsForAmount,
   previewCoupon,
+  previewGameVoucher,
+  isGameCode,
+  type GameVoucherPreview,
   toPricingPromotions,
 } from "@kmo/shared/api";
 import type { PaymentMethod } from "@kmo/shared/types";
@@ -113,10 +116,29 @@ function CheckoutContent() {
     enabled: !!appliedCode,
   });
 
-  function applyCoupon() {
+  // KMO Bazaar Dash code (GAME-XXXXXX): KMO-funded, separate from vendor coupons.
+  const [gameVoucher, setGameVoucher] = useState<GameVoucherPreview | null>(null);
+
+  async function applyCoupon() {
     setCouponError(null);
-    if (!couponInput.trim()) return;
-    setAppliedCode(couponInput.trim().toUpperCase());
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    if (isGameCode(code)) {
+      try {
+        const v = await previewGameVoucher(supabase, code);
+        if (!v) setCouponError("This game code isn't valid for your account. Log in with the email you played with.");
+        else if (v.status === "used") setCouponError("This game code has already been used.");
+        else if (v.status === "expired") setCouponError("This game code has expired.");
+        else {
+          setGameVoucher(v);
+          setCouponInput("");
+        }
+      } catch {
+        setCouponError("Couldn't check the code. Please try again.");
+      }
+      return;
+    }
+    setAppliedCode(code);
   }
 
   useEffect(() => {
@@ -207,6 +229,7 @@ function CheckoutContent() {
         addressId,
         paymentMethod,
         couponCode: coupon?.code,
+        gameCode: gameVoucher && subtotal >= gameVoucher.min_order ? gameVoucher.code : undefined,
         walletAmount: walletToUse || undefined,
         deliveryMethod: founderDelivery ? "founder" : "standard",
       });
@@ -352,10 +375,14 @@ function CheckoutContent() {
 
   // Wallet (points converted to rupees after admin approval) pays first; the
   // server re-checks the balance and caps it at the order total.
-  const pointsEligible = Math.max(0, subtotal - discount - promotionDiscount);
+  const gameMinMet = !!gameVoucher && subtotal >= gameVoucher.min_order;
+  const gameDiscount = gameMinMet
+    ? Math.round(Math.max(0, subtotal - discount - promotionDiscount) * (gameVoucher!.percent / 100) * 100) / 100
+    : 0;
+  const pointsEligible = Math.max(0, subtotal - discount - promotionDiscount - gameDiscount);
   const loyaltyOn = !!loyalty?.enabled;
   const walletBalance = loyalty?.wallet_balance ?? 0;
-  const beforeWallet = Math.max(0, subtotal + deliveryFee - discount - promotionDiscount);
+  const beforeWallet = Math.max(0, subtotal + deliveryFee - discount - promotionDiscount - gameDiscount);
   const walletToUse = useWallet ? Math.min(walletBalance, beforeWallet) : 0;
   const pointsToEarn = loyaltyOn
     ? pointsForAmount(Math.max(0, pointsEligible - walletToUse), loyalty!.rule)
@@ -671,6 +698,29 @@ function CheckoutContent() {
             </div>
           )}
           {couponError ? <p className="text-[13.5px] text-danger">{couponError}</p> : null}
+
+          {gameVoucher ? (
+            <div className="flex flex-col gap-0.5">
+              <div className="flex justify-between text-[15.5px]">
+                <span className="text-muted">
+                  Game {gameVoucher.percent}% off{" "}
+                  <span className="font-mono font-bold text-primary">{gameVoucher.code}</span>{" "}
+                  <button type="button" onClick={() => setGameVoucher(null)} className="text-[12.5px] underline">
+                    remove
+                  </button>
+                </span>
+                <span className="font-semibold text-accent">
+                  {gameMinMet ? `− Rs. ${gameDiscount.toLocaleString()}` : "—"}
+                </span>
+              </div>
+              {!gameMinMet ? (
+                <p className="text-[13px] text-danger">
+                  Add products worth Rs. {(gameVoucher.min_order - subtotal).toLocaleString()} more to use this code
+                  (minimum Rs. {gameVoucher.min_order.toLocaleString()}).
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {walletBalance > 0 ? (
             <div className="flex flex-col gap-1.5 rounded-lg bg-primary-tint px-3.5 py-3">

@@ -50,6 +50,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--em);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 .web{font-size:13px;color:#7a6a8a}
+.form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
+.form input{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid #e6d6f2;font:600 16px Poppins,sans-serif;background:#fff;color:var(--ink)}
+.form input:focus{outline:none;border-color:var(--em2)}
+.err{color:#d93025;font-size:14px;font-weight:600;min-height:18px}
+.small{font-size:12px;color:#7a6a8a;max-width:320px}
+.vbox{display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;border:2px solid var(--gold);border-radius:16px;padding:12px 14px;max-width:340px}
+.vbox[hidden]{display:none}
+.vbox .pct{font:800 22px/1.1 'Baloo 2',sans-serif;color:var(--em)}
 </style>
 <div id="app">
   <header>
@@ -65,10 +73,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <h1>Bazaar Dash</h1>
       <p>Drag the KMO delivery box to catch orders from verified Karachi vendors. You have 20 seconds!</p>
       <div class="legend">
-        <span>👗 Kurta +10</span><span>🏺 Clay cookware +15</span>
-        <span>💍 Jewellery +10</span><span>🎧 Gadgets +10</span>
-        <span>💵 COD bonus +25</span><span></span>
-        <span class="bad">🚧 Traffic jam −15</span><span class="bad">❌ Fake listing −20</span>
+        <span>👗 Kurta +1 to +10</span><span>🏺 Clay cookware +1 to +10</span>
+        <span>💍 Jewellery +1 to +10</span><span>🎧 Gadgets +1 to +10</span>
+        <span>💵 COD bonus +1 to +10 (fast!)</span><span></span>
+        <span class="bad">🚧 Traffic jam −20 to −30</span><span class="bad">❌ Fake listing −20 to −30</span>
+      </div>
+      <p class="small"><b>Win a discount:</b> 180–240 pts = 5% off · 241–260 = 10% · 261–290 = 15% · 291+ = 17%. One game per email. Use the code once on an order of Rs.2,500 or more.</p>
+      <div class="form">
+        <input id="nm" type="text" autocomplete="name" maxlength="60" placeholder="Your name">
+        <input id="em" type="email" autocomplete="email" maxlength="160" placeholder="Your email (your discount code is tied to it)">
+        <div class="err" id="err"></div>
       </div>
       <button class="cta" id="go">Start shopping</button>
     </div>
@@ -76,8 +90,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="rank" id="rk"></div>
       <div class="score" id="fs">0</div>
       <p id="best"></p>
-      <div class="row"><button class="ghost" id="share">Share score</button><button class="ghost" id="again">Play again</button></div>
-      <a class="shop" href="https://karachimartonline.com/" target="_blank" rel="noopener">Shop Verified Karachi Vendors</a>
+      <div class="vbox" id="vbox" hidden>
+        <div class="pct" id="vpct"></div>
+        <div class="code"><b id="vcode"></b><button class="sm" id="vcopy">Copy</button></div>
+        <p class="small" id="vnote"></p>
+      </div>
+      <p class="small" id="vmsg"></p>
+      <div class="row"><button class="ghost" id="share">Share score</button></div>
+      <a class="shop" href="https://karachimartonline.com/" target="_blank" rel="noopener">Shop now</a>
       <div class="web">Cash on Delivery · www.karachimartonline.com</div>
     </div>
     <div id="toast"></div>
@@ -86,16 +106,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <script>
 {
 const GAME_URL='https://karachimartonline.com/game';
-const ITEMS=[
- {e:'👗',p:10,w:22,c:'#ffd6e8'},{e:'🏺',p:15,w:16,c:'#ffe0c2'},
- {e:'💍',p:10,w:18,c:'#e6f0ff'},{e:'🎧',p:10,w:18,c:'#dff7ea'},
- {e:'💵',p:25,w:5,c:'#ffd24a',gold:1},
- {e:'🚧',p:-15,w:12,c:'#ffcabf',bad:1},{e:'❌',p:-20,w:10,c:'#ffcabf',bad:1}];
-const TOTAL=ITEMS.reduce((a,b)=>a+b.w,0);
+const API='https://igjrtfgnlvepemdehbdn.supabase.co/functions/v1/game',APIKEY='sb_publishable_PT2GN7thNGBZA9eEENBddg_xFDua9Dv';
+const GOOD=[{e:'👗',c:'#ffd6e8'},{e:'🏺',c:'#ffe0c2'},{e:'💍',c:'#e6f0ff'},{e:'🎧',c:'#dff7ea'}],GOLD={e:'💵',c:'#ffd24a',gold:1},BAD=[{e:'🚧',c:'#ffcabf',bad:1},{e:'❌',c:'#ffcabf',bad:1}];
+// Item list from the server's seed. MUST stay identical to gen() in supabase/functions/game/index.ts:
+// the server re-creates these items to work out the score itself.
+function mulberry32(a){return function(){a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+function gen(seed){const rng=mulberry32(seed),out=[];let t=0;
+ while(t<20){const bad=rng()<0.35;let it,p;
+  if(bad){it=BAD[rng()<0.5?0:1];p=-(20+Math.floor(rng()*11))}
+  else{const g=rng()<0.08;const k=GOOD[Math.floor(rng()*4)];it=g?GOLD:k;p=1+Math.floor(rng()*10)}
+  out.push({t,it:{...it,p},xr:rng(),vr:rng()});t+=Math.max(0.17,0.34-t*0.009)}
+ return out}
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Network problem, please try again.');return j}
 const RANKS=[[0,'Saddar Rookie'],[80,'Bahadurabad Bargainer'],[160,'Tariq Road Pro'],[250,'Karachi Shopping Legend']];
 const $=i=>document.getElementById(i);
 const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
-let W=0,H=0,dpr=1,box={x:0,w:90,h:56},drops=[],pops=[],score=0,t=20,run=false,last=0,spawnT=0,shake=0,muted=false,best=0,ac=null;
+let W=0,H=0,dpr=1,box={x:0,w:90,h:56},drops=[],pops=[],score=0,t=20,run=false,last=0,shake=0,muted=false,best=0,ac=null,plan=[],next=0,caught=[],playId=null,shareId=null,busy=false;
 try{best=+localStorage.getItem('kmoBest')||0;muted=localStorage.getItem('kmoMute')==='1'}catch(e){}
 $('mute').textContent=muted?'🔇':'🔊';
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);box.w=Math.max(80,Math.min(110,W*.24));if(!box.x)box.x=W/2}
@@ -107,25 +133,37 @@ function move(e){const r=stage.getBoundingClientRect();box.x=Math.max(box.w/2,Ma
 stage.addEventListener('pointerdown',e=>{if(!run||e.target!==cv)return;move(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}});
 stage.addEventListener('pointermove',e=>{if(run)move(e)});
 addEventListener('keydown',e=>{if(!run)return;if(e.key==='ArrowLeft')box.x=Math.max(box.w/2,box.x-30);if(e.key==='ArrowRight')box.x=Math.min(W-box.w/2,box.x+30)});
-function pick(){let r=Math.random()*TOTAL;for(const it of ITEMS){if((r-=it.w)<0)return it}return ITEMS[0]}
-function spawn(){const it=pick(),el=20-t;drops.push({it,x:24+Math.random()*(W-48),y:-30,v:(150+el*9+Math.random()*60)*(it.gold?1.25:1),r:22,rot:Math.random()*6})}
-function start(){score=0;t=20;drops=[];pops=[];spawnT=0;run=true;$('start').hidden=true;$('end').hidden=true;$('sc').textContent=0;last=performance.now();tone(660,.1,'triangle',.15);requestAnimationFrame(loop)}
-function finish(){run=false;if(score>best){best=score;try{localStorage.setItem('kmoBest',best)}catch(e){}}
+function spawn(d,i){const el=20-t;drops.push({i,it:d.it,x:24+d.xr*(W-48),y:-30,v:(190+el*11+d.vr*70)*(d.it.gold?1.3:1),r:22,rot:d.xr*6})}
+async function begin(){if(busy)return;const name=$('nm').value.trim(),email=$('em').value.trim();$('err').textContent='';
+ if(name.length<2){$('err').textContent='Please enter your name.';return}
+ if(!/^[^\s@,<>]+@[^\s@,<>]+\.[a-z]{2,}$/i.test(email)){$('err').textContent='Please enter a correct email.';return}
+ busy=true;$('go').textContent='Starting…';
+ try{const j=await api({action:'start',name,email});playId=j.playId;plan=gen(j.seed);start()}
+ catch(e){$('err').textContent=e.message}finally{busy=false;$('go').textContent='Start shopping'}}
+function start(){score=0;t=20;drops=[];pops=[];next=0;caught=[];shareId=null;run=true;$('start').hidden=true;$('end').hidden=true;$('sc').textContent=0;last=performance.now();tone(660,.1,'triangle',.15);requestAnimationFrame(loop)}
+async function finish(){run=false;$('vbox').hidden=true;$('vmsg').textContent='Checking your score…';
+ try{const j=await api({action:'finish',playId,caught});score=j.score;shareId=j.shareId;
+  if(j.code){$('vpct').textContent=`You won ${j.percent}% off!`;$('vcode').textContent=j.code;
+   $('vnote').textContent=`Use it once at checkout on an order of Rs.${Number(j.minOrder).toLocaleString()} or more, logged in with the same email. Valid till ${new Date(j.expiresAt).toLocaleDateString()}.`;
+   $('vbox').hidden=false;$('vmsg').textContent=''}
+  else $('vmsg').textContent='Score 180 or more to win a discount code.'}
+ catch(e){$('vmsg').textContent=e.message}
+ if(score>best){best=score;try{localStorage.setItem('kmoBest',best)}catch(e){}}
  let R=RANKS[0];for(const r of RANKS)if(score>=r[0])R=r;const rk=R[1];
- $('rk').textContent=rk;$('fs').textContent=score;$('best').textContent='Best: '+best;$('end').hidden=false;tone(523,.15,'sine',.2);setTimeout(()=>tone(659,.15,'sine',.2),140);setTimeout(()=>tone(784,.3,'sine',.2),280)}
+ $('rk').textContent=rk;$('fs').textContent=score;let R2=RANKS[0];for(const r of RANKS)if(score>=r[0])R2=r;$('rk').textContent=R2[1];$('best').textContent='Best: '+best;$('end').hidden=false;tone(523,.15,'sine',.2);setTimeout(()=>tone(659,.15,'sine',.2),140);setTimeout(()=>tone(784,.3,'sine',.2),280)}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(run){t-=dt;if(t<=0){t=0;draw();finish();hud();return}
-  spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.32,.7-(20-t)*.018)}
+  while(next<plan.length&&plan[next].t<=20-t){spawn(plan[next],next);next++}
   const by=H-box.h-14;
   for(const d of drops){d.y+=d.v*dt;d.rot+=dt*2;
-   if(!d.hit&&d.y+d.r>by&&d.y-d.r<by+box.h&&Math.abs(d.x-box.x)<box.w/2+d.r*.6){d.hit=1;score=Math.max(0,score+d.it.p);
+   if(!d.hit&&d.y+d.r>by&&d.y-d.r<by+box.h&&Math.abs(d.x-box.x)<box.w/2+d.r*.6){d.hit=1;caught.push(d.i);score+=d.it.p;
     pops.push({x:d.x,y:by-10,txt:(d.it.p>0?'+':'−')+Math.abs(d.it.p),bad:d.it.bad,gold:d.it.gold,a:1});
     if(d.it.bad){buzz();shake=.3;navigator.vibrate?.(80)}else chime(d.it.gold)}}
   drops=drops.filter(d=>!d.hit&&d.y<H+40);
   for(const p of pops){p.y-=60*dt;p.a-=dt*1.4}pops=pops.filter(p=>p.a>0);
   shake=Math.max(0,shake-dt);hud()}
  draw();if(run)requestAnimationFrame(loop)}
-function hud(){$('sc').textContent=score;$('tm').textContent=t.toFixed(1);$('tb').style.width=(t/20*100)+'%'}
+function hud(){$('sc').textContent=Math.max(0,score);$('tm').textContent=t.toFixed(1);$('tb').style.width=(t/20*100)+'%'}
 function bg(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#FFF9F2');g.addColorStop(1,'#FFE6CC');cx.fillStyle=g;cx.fillRect(-20,-20,W+40,H+40);
  const cols=['#F7941D','#7B3FB5','#FFB347','#FFFFFF'],n=Math.ceil(W/36);
  for(let i=0;i<n;i++){cx.fillStyle=cols[i%4];cx.beginPath();cx.moveTo(i*36,0);cx.lineTo(i*36+36,0);cx.lineTo(i*36+18,26);cx.fill()}
@@ -151,8 +189,11 @@ function draw(){cx.save();if(shake>0)cx.translate((Math.random()-.5)*14*shake/.3
  cx.globalAlpha=1;cx.restore()}
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(e){toast('Copy blocked: '+txt.slice(0,30))}}
-$('go').onclick=start;$('again').onclick=start;
-$('share').onclick=()=>{let rk=$('rk').textContent;copy(`🛍️ I scored ${score} pts in KMO Bazaar Dash and became a "${rk}"! 🔥 Can you beat me? Play here 👉 ${GAME_URL} | Shop verified Karachi vendors with Cash on Delivery at www.karachimartonline.com`,'Score message copied, paste it on WhatsApp!')};
+$('go').onclick=begin;$('vcopy').onclick=()=>copy($('vcode').textContent,'Code copied!');
+$('share').onclick=async()=>{const rk=$('rk').textContent,url=shareId?`${GAME_URL}/s/${shareId}`:GAME_URL;
+ const text=`🛍️ I scored ${score} pts in KMO Bazaar Dash and became a "${rk}"! 🔥 Can you beat me and win up to 17% off?`;
+ if(navigator.share){try{await navigator.share({title:'KMO Bazaar Dash',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+ copy(`${text} ${url}`,'Link copied, paste it on WhatsApp, Facebook or Instagram!')};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');try{localStorage.setItem('kmoMute',muted?'1':'0')}catch(e){}};
 document.fonts?.ready.then(draw);draw();
 window.claude?.hot?.snapshot?.(()=>({best}));

@@ -25,6 +25,8 @@ export function orderTotals(o: {
   defaultRate?: Rate | null;
   founder?: { on: boolean; fee: number; picked: boolean };
   coupon?: { vendor_id: string; discount_type: string; amount: number } | null;
+  /** KMO Bazaar Dash code: % off products (after offers/coupon), KMO-funded, needs min_order of products. */
+  game?: { percent: number; min_order: number } | null;
   wallet?: number;
 }) {
   const subtotal = sum(o.items);
@@ -66,7 +68,9 @@ export function orderTotals(o: {
   const couponBase = c ? sum(byVendor.get(c.vendor_id) ?? []) : 0;
   const coupon = c ? Math.min(couponBase, c.discount_type === "percentage" ? round2(couponBase * (Number(c.amount) / 100)) : Number(c.amount)) : 0;
 
-  const beforeWallet = Math.max(0, subtotal + delivery - coupon - promotion);
+  const gameMinMet = !!o.game && subtotal >= o.game.min_order;
+  const game = gameMinMet ? round2(Math.max(0, subtotal - coupon - promotion) * (o.game!.percent / 100)) : 0;
+  const beforeWallet = Math.max(0, subtotal + delivery - coupon - promotion - game);
   const wallet = Math.min(o.wallet ?? 0, beforeWallet);
   return {
     subtotal,
@@ -81,9 +85,11 @@ export function orderTotals(o: {
     coupon,
     couponBlocked: !!o.coupon && withOffer.has(o.coupon.vendor_id),
     couponUnused: !!o.coupon && !byVendor.has(o.coupon.vendor_id),
+    game,
+    gameMinMet,
     wallet,
     /** The amount that earns reward points. */
-    earnsOn: Math.max(0, Math.max(0, subtotal - coupon - promotion) - wallet),
+    earnsOn: Math.max(0, Math.max(0, subtotal - coupon - promotion - game) - wallet),
     total: round2(beforeWallet - wallet),
   };
 }

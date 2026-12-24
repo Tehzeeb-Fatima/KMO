@@ -26,6 +26,7 @@ export const ADMIN_NAV_ITEMS: DashboardNavItem[] = [
   { key: "promotions", label: "Promotions", to: "/promotions", group: "Marketing" },
   { key: "banners", label: "Banners", to: "/banners", group: "Marketing" },
   { key: "testimonials", label: "Testimonials", to: "/testimonials", group: "Marketing" },
+  { key: "orders", label: "Game vouchers", to: "/game-vouchers", group: "Marketing" },
   { key: "users", label: "Users & roles", to: "/users", group: "System" },
   { key: "audit-log", label: "Audit log", to: "/audit-log", group: "System" },
   { key: "settings", label: "Settings", to: "/settings", group: "System" },

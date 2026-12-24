@@ -10,6 +10,7 @@ export * from "./payouts";
 export * from "./reviews";
 export * from "./product-questions";
 export * from "./coupons";
+export * from "./game";
 export * from "./returns";
 export * from "./wishlist";
 export * from "./settings";

@@ -16,6 +16,7 @@ import { TestimonialsPage } from "./pages/testimonials-page";
 import { OverviewPage } from "./pages/overview-page";
 import { CustomersPage } from "./pages/customers-page";
 import { JourneyPage } from "./pages/journey-page";
+import { GameVouchersPage } from "./pages/game-vouchers-page";
 import { DropshippersPage } from "./pages/dropshippers-page";
 import { DropshipperDetailPage } from "./pages/dropshipper-detail-page";
 import { DropshipOrdersPage } from "./pages/dropship-orders-page";
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="price-approvals" element={<ModuleRoute module="price-approvals"><PriceApprovalsPage /></ModuleRoute>} />
         <Route path="customers" element={<ModuleRoute module="customers"><CustomersPage /></ModuleRoute>} />
         <Route path="journey" element={<ModuleRoute module="journey"><JourneyPage /></ModuleRoute>} />
+        <Route path="game-vouchers" element={<ModuleRoute module="orders"><GameVouchersPage /></ModuleRoute>} />
         <Route path="dropshippers" element={<ModuleRoute module="dropshippers"><DropshippersPage /></ModuleRoute>} />
         <Route path="dropshippers/:id" element={<ModuleRoute module="dropshippers"><DropshipperDetailPage /></ModuleRoute>} />
         <Route path="dropship-orders" element={<ModuleRoute module="dropship-orders"><DropshipOrdersPage /></ModuleRoute>} />

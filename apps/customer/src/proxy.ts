@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // /reset-password is where invited vendors set their first password, so it
 // can't be blocked either. The service worker and app manifest must load too,
 // or installed apps break while the site is in maintenance.
-const ALWAYS_ALLOWED = ["/maintenance", "/login", "/offline", "/reset-password", "/sw.js", "/manifest.webmanifest"];
+const ALWAYS_ALLOWED = ["/maintenance", "/login", "/offline", "/reset-password", "/sw.js", "/manifest.webmanifest", "/game"];
 
 const PREVIEW_COOKIE = "kmo_preview";
 

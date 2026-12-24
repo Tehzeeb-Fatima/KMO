@@ -63,6 +63,7 @@ Deno.serve(async (req: Request) => {
     address_id?: string;
     payment_method?: string;
     coupon_code?: string;
+    game_code?: string;
     redeem_points?: number;
     wallet_amount?: number;
     delivery_method?: string;
@@ -377,13 +378,51 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Points can't be used directly. Convert them to your wallet first." }, 400);
   }
 
+  // ---- KMO Bazaar Dash voucher: one use, KMO-funded (vendor payout untouched),
+  // only for the email that played, only on Rs.min_order+ of products.
+  const gameOf = new Map<Group, number>(groups.map((g) => [g, 0]));
+  let gameCode: string | null = null;
+  if (body.game_code) {
+    const code = String(body.game_code).trim().toUpperCase();
+    const { data: gv } = await admin
+      .from("game_vouchers")
+      .select("code, email, percent, min_order, expires_at, used_at")
+      .eq("code", code)
+      .maybeSingle();
+    if (!gv || (gv.email ?? "").toLowerCase() !== (user.email ?? "").toLowerCase()) {
+      return json({ error: "This game code isn't valid for your account. Log in with the email you played with." }, 400);
+    }
+    if (gv.used_at) return json({ error: "This game code has already been used." }, 409);
+    if (new Date(gv.expires_at) < new Date()) return json({ error: "This game code has expired." }, 400);
+    const productsTotal = groups.reduce((s, g) => s + g.subtotal, 0);
+    if (productsTotal < Number(gv.min_order)) {
+      return json({ error: `The game code needs an order of Rs.${Number(gv.min_order)} or more.` }, 400);
+    }
+    // Claim it first; "used_at is null" in the filter means two checkouts at once can't both use it.
+    const { data: claimed } = await admin
+      .from("game_vouchers")
+      .update({ used_at: new Date().toISOString(), used_by: user.id, used_checkout_group: checkoutGroup })
+      .eq("code", code)
+      .is("used_at", null)
+      .select("code")
+      .maybeSingle();
+    if (!claimed) return json({ error: "This game code has already been used." }, 409);
+    gameCode = code;
+    for (const g of groups) {
+      gameOf.set(g, Math.round(eligibleOf(g) * (Number(gv.percent) / 100) * 100) / 100);
+    }
+  }
+
   // ---- Wallet (approved points-to-cash), KMO-funded like a discount.
   const walletRequested = Number(body.wallet_amount ?? 0);
   if (!Number.isFinite(walletRequested) || walletRequested < 0) {
     return json({ error: "Invalid wallet amount." }, 400);
   }
   const prePaisa = groups.map((g) =>
-    Math.max(0, Math.round((g.subtotal + g.deliveryFee - g.discountAmount - g.promotionDiscountAmount) * 100)),
+    Math.max(
+      0,
+      Math.round((g.subtotal + g.deliveryFee - g.discountAmount - g.promotionDiscountAmount - (gameOf.get(g) ?? 0)) * 100),
+    ),
   );
   const prePaisaTotal = prePaisa.reduce((s, p) => s + p, 0);
   const walletPaisa = Math.min(Math.round(walletRequested * 100), prePaisaTotal);
@@ -406,7 +445,12 @@ Deno.serve(async (req: Request) => {
         p_amount: walletUsed,
         p_group: checkoutGroup,
       });
-      if (walletError) return json({ error: "You don't have enough in your wallet." }, 409);
+      if (walletError) {
+        if (gameCode) {
+          await admin.from("game_vouchers").update({ used_at: null, used_by: null, used_checkout_group: null }).eq("code", gameCode);
+        }
+        return json({ error: "You don't have enough in your wallet." }, 409);
+      }
     }
   }
   let walletAttached = 0;
@@ -423,7 +467,10 @@ Deno.serve(async (req: Request) => {
     groups.map((g) => [
       g,
       earnRule
-        ? Math.floor((Math.max(0, eligibleOf(g) - (walletOf.get(g) ?? 0)) * earnRule.points) / earnRule.spend_pkr)
+        ? Math.floor(
+            (Math.max(0, eligibleOf(g) - (gameOf.get(g) ?? 0) - (walletOf.get(g) ?? 0)) * earnRule.points) /
+              earnRule.spend_pkr,
+          )
         : 0,
     ]),
   );
@@ -450,8 +497,10 @@ Deno.serve(async (req: Request) => {
       promotionVendorFundedAmount,
     } = g;
     const walletShare = walletOf.get(g) ?? 0;
+    const gameShare = gameOf.get(g) ?? 0;
     const total =
-      Math.round((subtotal + deliveryFee - discountAmount - promotionDiscountAmount - walletShare) * 100) / 100;
+      Math.round((subtotal + deliveryFee - discountAmount - promotionDiscountAmount - gameShare - walletShare) * 100) /
+      100;
     const pointsToEarn = earnOf.get(g) ?? 0;
     const orderNumber = await generateOrderNumber(admin);
 
@@ -509,12 +558,21 @@ Deno.serve(async (req: Request) => {
         promotion_kmo_funded_amount: promotionKmoFundedAmount,
         promotion_vendor_funded_amount: promotionVendorFundedAmount,
         wallet_amount_used: walletShare,
+        game_voucher_code: gameShare > 0 ? gameCode : null,
+        game_discount_amount: gameShare,
         loyalty_points_to_earn: Math.max(0, pointsToEarn),
         loyalty_rule_id: earnRule?.id ?? null,
       })
       .select("id, order_number, vendor_id, total, admin_approved_at")
       .single();
     if (orderError || !order) {
+      // Nothing was ordered: the game code can be used again.
+      if (gameCode && createdOrders.length === 0) {
+        await admin
+          .from("game_vouchers")
+          .update({ used_at: null, used_by: null, used_checkout_group: null })
+          .eq("code", gameCode);
+      }
       // Give back wallet money that didn't end up on an order.
       const unattached = Math.round((walletUsed - walletAttached) * 100) / 100;
       if (unattached > 0) {

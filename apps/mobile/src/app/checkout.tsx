@@ -14,6 +14,8 @@ import {
   placeOrder,
   pointsForAmount,
   previewCoupon,
+  previewGameVoucher,
+  isGameCode,
   toPricingPromotions,
 } from "@kmo/shared/api";
 import { useAuth } from "@kmo/shared/auth";
@@ -102,6 +104,16 @@ export default function Checkout() {
       return found;
     },
   });
+  // KMO Bazaar Dash code (GAME-XXXXXX), checked for the signed-in email only.
+  const game = useMutation({
+    mutationFn: async (c: string) => {
+      const v = await previewGameVoucher(supabase, c);
+      if (!v) throw new Error("This game code isn't valid for your account. Log in with the email you played with.");
+      if (v.status === "used") throw new Error("This game code has already been used.");
+      if (v.status === "expired") throw new Error("This game code has expired.");
+      return v;
+    },
+  });
 
   const balance = loyalty.data?.wallet_balance ?? 0;
   const sums = orderTotals({
@@ -113,6 +125,7 @@ export default function Checkout() {
     defaultRate: defaultRate.data,
     founder: { on: settings.data?.founder_delivery_enabled === true, fee: Number(settings.data?.founder_delivery_fee ?? 0), picked: founderPicked },
     coupon: coupon.data,
+    game: game.data ?? null,
     wallet: useWallet ? balance : 0,
   });
   const points = loyalty.data?.enabled ? pointsForAmount(sums.earnsOn, loyalty.data.rule) : 0;
@@ -149,6 +162,7 @@ export default function Checkout() {
         addressId: addressId!,
         paymentMethod: "cod",
         couponCode: coupon.data?.code,
+        gameCode: sums.gameMinMet ? game.data?.code : undefined,
         walletAmount: sums.wallet || undefined,
         deliveryMethod: sums.founder ? "founder" : "standard",
       });
@@ -277,11 +291,20 @@ export default function Checkout() {
         ) : (
           <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
             <View style={S.flex}>
-              <Field placeholder={t("Coupon code")} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} error={coupon.isError ? t(friendlyError(coupon.error)) : null} />
+              <Field placeholder={t("Coupon code")} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} error={coupon.isError ? t(friendlyError(coupon.error)) : game.isError ? t(friendlyError(game.error)) : null} />
             </View>
-            <Btn kind="soft" label={t("Apply")} busy={coupon.isPending} disabled={!code.trim()} onPress={() => coupon.mutate(code.trim().toUpperCase())} style={{ minHeight: 50 }} />
+            <Btn kind="soft" label={t("Apply")} busy={coupon.isPending || game.isPending} disabled={!code.trim()} onPress={() => { const c = code.trim().toUpperCase(); if (isGameCode(c)) { coupon.reset(); game.mutate(c, { onSuccess: () => setCode("") }); } else { game.reset(); coupon.mutate(c); } }} style={{ minHeight: 50 }} />
           </View>
         )}
+        {game.data ? (
+          <View style={{ gap: 6, marginTop: 8 }}>
+            <View style={S.between}>
+              <T w="b" style={S.flex}>{game.data.code} · {game.data.percent}%</T>
+              <Link label={t("Remove")} onPress={() => game.reset()} />
+            </View>
+            {!sums.gameMinMet ? <Note>{t("Game code works on orders of Rs.{n} or more.", { n: game.data.min_order.toLocaleString() })}</Note> : null}
+          </View>
+        ) : null}
       </Box>
 
       <Box title={t("Order summary")}>
@@ -293,6 +316,7 @@ export default function Checkout() {
         <Line k={t("Delivery")} v={money(sums.delivery)} />
         {sums.promotion ? <Line k={t("Offer")} v={`- ${rs(sums.promotion)}`} color={C.ok} /> : null}
         {sums.coupon ? <Line k={t("Coupon")} v={`- ${rs(sums.coupon)}`} color={C.ok} /> : null}
+        {sums.game ? <Line k={t("Game discount")} v={`- ${rs(sums.game)}`} color={C.ok} /> : null}
         {sums.wallet ? <Line k={t("KMO wallet")} v={`- ${rs(sums.wallet)}`} color={C.ok} /> : null}
         <Line strong k={t("Total")} v={city && ratesLoading ? "…" : rs(sums.total)} />
         {sums.stores.length > 1 ? <T z={13} c={C.mut} style={{ marginTop: 8 }}>{t("Your items come from {n} stores, so they may arrive separately.", { n: sums.stores.length })}</T> : null}

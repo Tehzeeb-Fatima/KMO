@@ -35,6 +35,8 @@ export interface PlaceOrderInput {
   addressId: string;
   paymentMethod: PaymentMethod;
   couponCode?: string;
+  /** KMO Bazaar Dash voucher (GAME-XXXXXX), one use, for the email that played. */
+  gameCode?: string;
   /** Loyalty points to spend; place_order caps it to the allowed share. */
   /** Rupees to pay from the KMO wallet (server caps it at balance and order total). */
   walletAmount?: number;
@@ -57,6 +59,7 @@ export async function placeOrder(
       address_id: input.addressId,
       payment_method: input.paymentMethod,
       coupon_code: input.couponCode || undefined,
+      game_code: input.gameCode || undefined,
       wallet_amount: input.walletAmount || undefined,
       delivery_method: input.deliveryMethod === "founder" ? "founder" : undefined,
     },
