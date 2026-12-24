@@ -89,7 +89,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p class="small" id="vnote"></p>
       </div>
       <p class="small" id="vmsg"></p>
-      <div class="row"><button class="ghost" id="share">Share score</button></div>
+      <div class="row"><button class="ghost" id="share">Share score</button><button class="ghost" id="again">Play again</button></div>
       <a class="shop" href="https://karachimartonline.com/" target="_blank" rel="noopener">Shop now</a>
       <div class="web">Cash on Delivery · www.karachimartonline.com</div>
     </div>
@@ -182,7 +182,7 @@ function draw(){cx.save();if(shake>0)cx.translate((Math.random()-.5)*14*shake/.3
  cx.globalAlpha=1;cx.restore()}
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(e){toast('Copy blocked: '+txt.slice(0,30))}}
-$('go').onclick=begin;$('vcopy').onclick=()=>copy($('vcode').textContent,'Code copied!');
+$('go').onclick=begin;$('again').onclick=()=>{$('end').hidden=true;$('em').value='';$('err').textContent='';$('start').hidden=false;$('em').focus()};$('vcopy').onclick=()=>copy($('vcode').textContent,'Code copied!');
 $('share').onclick=async()=>{const rk=$('rk').textContent,url=shareId?`${GAME_URL}/s/${shareId}`:GAME_URL;
  const text=`🛍️ I scored ${score} pts in KMO Bazaar Dash and became a "${rk}"! 🔥 Can you beat me and win up to 17% off?`;
  if(navigator.share){try{await navigator.share({title:'KMO Bazaar Dash',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
