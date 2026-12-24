@@ -31,7 +31,7 @@ function deliveryFeeFor(subtotal: number, defaultFee: number | null, freeThresho
 // KMO offer: a customer whose whole cart (all stores together) is at least
 // this much gets free delivery on every order, for Karachi addresses only.
 // Keep in step with KARACHI_FREE_DELIVERY_MIN in packages/shared/src/lib/delivery.ts.
-const KARACHI_FREE_DELIVERY_MIN = 1200;
+const KARACHI_FREE_DELIVERY_MIN = 2200;
 function isKarachi(city: string | null | undefined): boolean {
   return (city ?? "").trim().toLowerCase() === "karachi";
 }
