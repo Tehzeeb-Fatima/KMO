@@ -964,6 +964,7 @@ export interface Database {
           product_name: string;
           variant_label: string | null;
           unit_price: number;
+          vendor_unit_price: number | null;
           quantity: number;
           created_at: string;
         };
@@ -975,6 +976,7 @@ export interface Database {
           product_name: string;
           variant_label?: string | null;
           unit_price: number;
+          vendor_unit_price?: number | null;
           quantity: number;
           created_at?: string;
         };
@@ -986,6 +988,7 @@ export interface Database {
           product_name?: string;
           variant_label?: string | null;
           unit_price?: number;
+          vendor_unit_price?: number | null;
           quantity?: number;
           created_at?: string;
         };

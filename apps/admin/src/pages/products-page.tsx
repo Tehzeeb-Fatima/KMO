@@ -21,6 +21,7 @@ import { useAuth } from "@kmo/shared/auth";
 import { supabase } from "../lib/supabase";
 import { AdminProductForm } from "./admin-product-form";
 import { ProductPreviewModal } from "../components/product-preview-modal";
+import { BulkPriceMarkup } from "../components/bulk-price-markup";
 
 export function ProductsModerationPage() {
   const [vendorFilter, setVendorFilter] = useState("");
@@ -185,6 +186,7 @@ export function ProductsModerationPage() {
 
   return (
     <div>
+      <BulkPriceMarkup />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           type="search"

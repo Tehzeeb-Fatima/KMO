@@ -119,7 +119,7 @@ export default function SellerOrder() {
             <View style={S.flex}>
               <T w="s">{i.product_name}</T>
               {i.variant_label ? <T w="b" z={14} c={C.pri}>{i.variant_label}</T> : null}
-              <T z={13} c={C.mut}>{rs(i.unit_price)}</T>
+              <T z={13} c={C.mut}>{rs(i.vendor_unit_price ?? i.unit_price)}</T>
             </View>
             <T w="x" z={20}>× {i.quantity}</T>
           </View>

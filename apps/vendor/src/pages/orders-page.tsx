@@ -303,7 +303,8 @@ function OrderDetail({
                     {item.variant_label ? ` (${item.variant_label})` : ""} × {item.quantity}
                   </span>
                   <span className="font-bold text-ink-dark">
-                    Rs. {(item.unit_price * item.quantity).toLocaleString()}
+                    {/* The vendor's own price (KMO's markup, if any, isn't theirs). */}
+                    Rs. {((item.vendor_unit_price ?? item.unit_price) * item.quantity).toLocaleString()}
                   </span>
                 </div>
               ))}

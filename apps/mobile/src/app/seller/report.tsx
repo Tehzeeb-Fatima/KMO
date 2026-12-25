@@ -31,7 +31,7 @@ export default function SellerReport() {
   for (const i of now.flatMap((o) => o.order_items)) {
     const k = i.product_id ?? i.product_name;
     const x = sold.get(k) ?? { name: i.product_name, product_id: i.product_id, n: 0, money: 0 };
-    sold.set(k, { ...x, n: x.n + i.quantity, money: x.money + i.quantity * Number(i.unit_price) });
+    sold.set(k, { ...x, n: x.n + i.quantity, money: x.money + i.quantity * Number(i.vendor_unit_price ?? i.unit_price) });
   }
   const best = [...sold.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   const photo = useItemPhotos([{ order_items: best.map((b) => ({ product_id: b.product_id })) }]);

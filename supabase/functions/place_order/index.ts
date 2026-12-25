@@ -483,6 +483,20 @@ Deno.serve(async (req: Request) => {
     .select("product_id, vendor_price")
     .in("product_id", cartProductIds);
   const vendorPriceOf = new Map((costRows ?? []).map((r) => [r.product_id as string, Number(r.vendor_price)]));
+  // KMO's margin is per product (price − vendor price) and is the same on every
+  // variant, so a Rs.1,300 size of a 1,100→1,200 product pays the vendor 1,200.
+  const basePriceOf = new Map(
+    cartItems.map((i) => {
+      const p = i.products as unknown as { id: string; price: number };
+      return [p.id, Number(p.price)] as [string, number];
+    }),
+  );
+  const vendorUnitFor = (productId: string, sellingUnit: number): number | null => {
+    const vp = vendorPriceOf.get(productId);
+    if (vp === undefined) return null;
+    const margin = (basePriceOf.get(productId) ?? sellingUnit) - vp;
+    return Math.max(0, Math.round((sellingUnit - margin) * 100) / 100);
+  };
 
   for (const g of groups) {
     const {
@@ -523,7 +537,8 @@ Deno.serve(async (req: Request) => {
     const vendorBase = items.reduce((sum, item) => {
       const product = item.products as unknown as { id: string; price: number };
       const variant = item.product_variants as unknown as { price_override: number | null } | null;
-      const unit = vendorPriceOf.get(product.id) ?? variant?.price_override ?? product.price;
+      const selling = variant?.price_override ?? product.price;
+      const unit = vendorUnitFor(product.id, selling) ?? selling;
       return sum + unit * item.quantity;
     }, 0);
     const commissionAmount = Math.round(vendorBase * (commissionRate / 100) * 100) / 100;
@@ -603,6 +618,10 @@ Deno.serve(async (req: Request) => {
         product_name: product.name,
         variant_label: variant ? variantLabel(variant) : null,
         unit_price: variant?.price_override ?? product.price,
+        // The vendor's own price for this line (before KMO's markup).
+        vendor_unit_price:
+          vendorUnitFor(product.id, Number(variant?.price_override ?? product.price)) ??
+          (variant?.price_override ?? product.price),
         quantity: item.quantity,
       };
     });
@@ -613,7 +632,7 @@ Deno.serve(async (req: Request) => {
     const costLines = (insertedItems ?? [])
       .filter((it) => vendorPriceOf.has(it.product_id as string))
       .map((it) => {
-        const vendorUnit = vendorPriceOf.get(it.product_id as string)!;
+        const vendorUnit = vendorUnitFor(it.product_id as string, Number(it.unit_price))!;
         return {
           order_item_id: it.id,
           order_id: order.id,

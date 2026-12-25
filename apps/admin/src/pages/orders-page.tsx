@@ -399,8 +399,18 @@ function OrderDetail({
                       )}
                       {item.variant_label ? ` (${item.variant_label})` : ""} × {item.quantity}
                     </span>
-                    <span className="font-bold text-ink-dark">
-                      Rs. {(item.unit_price * item.quantity).toLocaleString()}
+                    <span className="flex flex-col items-end">
+                      <span className="font-bold text-ink-dark">
+                        Rs. {(item.unit_price * item.quantity).toLocaleString()}
+                      </span>
+                      {item.vendor_unit_price != null && Number(item.vendor_unit_price) !== Number(item.unit_price) ? (
+                        <span className="text-[11.5px] text-muted">
+                          Vendor price Rs. {Number(item.vendor_unit_price).toLocaleString()} each · KMO +Rs.{" "}
+                          {((Number(item.unit_price) - Number(item.vendor_unit_price)) * item.quantity).toLocaleString()}
+                        </span>
+                      ) : (
+                        <span className="text-[11.5px] text-muted">Vendor price same</span>
+                      )}
                     </span>
                   </div>
                 );
