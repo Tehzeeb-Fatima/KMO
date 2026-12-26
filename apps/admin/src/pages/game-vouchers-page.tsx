@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminDeleteGamePlays, adminListGamePlays, type AdminGamePlay } from "@kmo/shared/api";
+import { adminDeleteGamePlays, adminGameStats, adminListGamePlays, type AdminGamePlay } from "@kmo/shared/api";
 import { supabase } from "../lib/supabase";
 
 type Filter = "all" | "won" | "used" | "unused";
@@ -15,6 +15,69 @@ function status(p: AdminGamePlay): { label: string; cls: string } {
 
 const rs = (n: number) => `Rs.${Math.round(Number(n)).toLocaleString()}`;
 const when = (d: string) => new Date(d).toLocaleString();
+
+const PERIODS: [number, string][] = [
+  [24, "Last 24 hours"],
+  [168, "7 days"],
+  [720, "30 days"],
+];
+
+/** Page visits, games and codes for a period. */
+function GameStats() {
+  const [hours, setHours] = useState(24);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin-game-stats", hours],
+    queryFn: () => adminGameStats(supabase, hours),
+  });
+  const n = (v: number | null | undefined) => (v == null ? "–" : Number(v).toLocaleString());
+  const cards: [string, string][] = [
+    ["Page visitors", n(data?.visitors)],
+    ["Players", n(data?.players)],
+    ["Games started", n(data?.games)],
+    ["Games finished", n(data?.finished)],
+    ["Average score", n(data?.avg_score)],
+    ["Best score", n(data?.best_score)],
+    ["New codes", n(data?.codes_won)],
+    ["Codes used", n(data?.codes_used)],
+    ["Shared score", n(data?.shared)],
+    ["Went to shop", n(data?.shop_clicks)],
+  ];
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[14px] font-bold text-ink-dark">Game analytics</span>
+        {PERIODS.map(([h, label]) => (
+          <button
+            key={h}
+            onClick={() => setHours(h)}
+            className={`rounded-full px-3 py-1 text-[12px] font-bold ${hours === h ? "bg-accent text-white" : "border border-border text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <p className="text-[13px] text-danger">Could not load analytics: {(error as Error).message}</p>
+      ) : (
+        <div className={`grid grid-cols-2 gap-3 sm:grid-cols-5 ${isLoading ? "opacity-50" : ""}`}>
+          {cards.map(([k, v]) => (
+            <div key={k} className="flex flex-col">
+              <span className="text-[11.5px] font-semibold text-muted">{k}</span>
+              <span className="text-[20px] font-bold text-ink-dark">{v}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {data ? (
+        <p className="text-[12px] text-muted">
+          {data.tracking_since
+            ? `Page visitors, shares and shop clicks are counted since ${when(data.tracking_since)}.`
+            : "No page visits counted yet."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /** KMO Bazaar Dash: every player, their score, the code they won and where it was used. */
 export function GameVouchersPage() {
@@ -78,6 +141,9 @@ export function GameVouchersPage() {
         261–290 = 15% · 291+ = 17%. A code works once, for the same email, on Rs.2,500+ of products. KMO pays the discount.
       </p>
 
+      <GameStats />
+
+      <p className="text-[12px] font-bold text-muted">All time</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Players", stats.players.toLocaleString()],

@@ -72,3 +72,25 @@ export async function adminDeleteGamePlays(supabase: Client, ids: string[]): Pro
   if (error) throw error;
   return Number(data ?? 0);
 }
+
+export interface AdminGameStats {
+  /** First page view ever counted; null until tracking has recorded one. */
+  tracking_since: string | null;
+  visitors: number;
+  shared: number;
+  shop_clicks: number;
+  players: number;
+  games: number;
+  finished: number;
+  avg_score: number | null;
+  best_score: number | null;
+  codes_won: number;
+  codes_used: number;
+}
+
+/** Admin: /game page visits, games and codes in the last `hours` hours. */
+export async function adminGameStats(supabase: Client, hours: number): Promise<AdminGameStats> {
+  const { data, error } = await supabase.rpc("admin_game_stats", { p_hours: hours });
+  if (error) throw error;
+  return data as AdminGameStats;
+}

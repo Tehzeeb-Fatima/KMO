@@ -15,6 +15,7 @@ const STATIC_PAGES = [
   "/privacy",
   "/shipping-policy",
   "/exchange-policy",
+  "/game",
 ];
 
 // Built per request: the hourly ISR copy stayed frozen at deploy time, so
