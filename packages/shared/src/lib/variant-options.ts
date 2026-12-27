@@ -103,21 +103,31 @@ export function colourInSearch(variants: VariantLike[], search: string): string 
   return colours.find((c) => c && words.includes(` ${c.toLowerCase()} `)) ?? null;
 }
 
-/** First photo of one colour (photos are tied to that colour's variant rows). */
-export function colourImageUrl(
+/** Photos of one colour in gallery order (photos are tied to that colour's variant rows). */
+export function colourImageUrls(
   variants: (VariantLike & { id: string })[],
   images: { url: string; sort_order: number; variant_id?: string | null }[] | null | undefined,
   colour: string,
-): string | undefined {
+): string[] {
   const option = photoOptionName(optionGroups(variants));
   const ids = new Set(
     variants
       .filter((v) => option !== null && variantOptions(v)[option] === colour)
       .map((v) => v.id),
   );
-  const own = (images ?? []).filter((i) => i.variant_id && ids.has(i.variant_id));
-  if (!own.length) return undefined;
-  return own.reduce((best, img) => (img.sort_order < best.sort_order ? img : best)).url;
+  return (images ?? [])
+    .filter((i) => i.variant_id && ids.has(i.variant_id))
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((i) => i.url);
+}
+
+/** First photo of one colour. */
+export function colourImageUrl(
+  variants: (VariantLike & { id: string })[],
+  images: { url: string; sort_order: number; variant_id?: string | null }[] | null | undefined,
+  colour: string,
+): string | undefined {
+  return colourImageUrls(variants, images, colour)[0];
 }
 
 const LETTER_SIZE_RUN = /^(?:(?:XXXL|XXL|XLL|XL|XS|S|M|L)[.\s/-]*){2,}$/i;
