@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createBanner,
@@ -9,6 +9,7 @@ import {
   listProductsBySlugs,
   logAdminAction,
   updateBanner,
+  type BannerRow,
   uploadPromotionImage,
 } from "@kmo/shared/api";
 import { cdnImage, colourCards, mainImageUrl, parseProductLink } from "@kmo/shared/lib";
@@ -30,12 +31,15 @@ function MediaUpload({
   label,
   url,
   onChange,
+  onRemove,
   onBusy,
   onError,
 }: {
   label: string;
   url: string | null;
   onChange: (url: string) => void;
+  /** Optional files only: takes the file off the banner. */
+  onRemove?: () => void;
   onBusy: (busy: boolean) => void;
   onError: (message: string | null) => void;
 }) {
@@ -69,6 +73,11 @@ function MediaUpload({
           }}
         />
       </label>
+      {url && onRemove ? (
+        <button type="button" onClick={onRemove} disabled={uploading} className="w-fit text-[12px] font-bold text-danger">
+          Remove file
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -229,13 +238,29 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
   const [title, setTitle] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
-  const [placement, setPlacement] = useState<"hero" | "deal">("hero");
+  const [placement, setPlacement] = useState("hero");
   const [error, setError] = useState<string | null>(null);
+  /** The banner being edited in the form; null while adding a new one. */
+  const [editing, setEditing] = useState<BannerRow | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
-  const createMutation = useMutation({
+  function fillForm(b: BannerRow | null) {
+    setEditing(b);
+    setImageUrl(b?.image_url ?? null);
+    setImageUrlUr(b?.image_url_ur ?? null);
+    setMobileUrl(b?.image_url_mobile ?? null);
+    setMobileUrlUr(b?.image_url_mobile_ur ?? null);
+    setTitle(b?.title ?? "");
+    setLinkUrl(b?.link_url ?? "");
+    setSortOrder(String(b?.sort_order ?? 0));
+    setPlacement(b?.placement ?? "hero");
+    setError(null);
+  }
+
+  const saveMutation = useMutation({
     mutationFn: () => {
       if (!imageUrl) throw new Error("Upload a banner image or video first.");
-      return createBanner(supabase, {
+      const values = {
         image_url: imageUrl,
         image_url_ur: imageUrlUr,
         image_url_mobile: mobileUrl,
@@ -243,22 +268,22 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
         title: title.trim() || null,
         link_url: linkUrl.trim() || null,
         sort_order: Number(sortOrder) || 0,
-        is_active: true,
         placement,
+      };
+      if (!editing) return createBanner(supabase, { ...values, is_active: true });
+      return updateBanner(supabase, editing.id, {
+        ...values,
+        // a button spot belongs to its picture: with a new picture the whole banner is the link
+        ...(imageUrl !== editing.image_url ? { link_area: null } : {}),
+        ...(imageUrlUr !== editing.image_url_ur ? { link_area_ur: null } : {}),
+        ...(mobileUrl !== editing.image_url_mobile ? { link_area_mobile: null } : {}),
+        ...(mobileUrlUr !== editing.image_url_mobile_ur ? { link_area_mobile_ur: null } : {}),
       });
     },
-    onSuccess: (created) => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
-      if (user) void logAdminAction(supabase, user.id, "banner.create", "banner", created.id);
-      setImageUrl(null);
-      setImageUrlUr(null);
-      setMobileUrl(null);
-      setMobileUrlUr(null);
-      setTitle("");
-      setLinkUrl("");
-      setSortOrder("0");
-      setPlacement("hero");
-      setError(null);
+      if (user) void logAdminAction(supabase, user.id, editing ? "banner.update" : "banner.create", "banner", saved.id);
+      fillForm(null);
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -278,6 +303,7 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteBanner(supabase, id),
     onSuccess: (_v, id) => {
+      if (editing?.id === id) fillForm(null);
       queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
       if (user) void logAdminAction(supabase, user.id, "banner.delete", "banner", id);
       setPendingDelete(null);
@@ -286,8 +312,8 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex max-w-[640px] flex-col gap-3.5 rounded-xl border border-border bg-surface p-[22px_24px]">
-        <p className="text-[15px] font-bold text-ink">Add homepage banner</p>
+      <div ref={formRef} className="flex max-w-[640px] scroll-mt-24 flex-col gap-3.5 rounded-xl border border-border bg-surface p-[22px_24px]">
+        <p className="text-[15px] font-bold text-ink">{editing ? `Edit banner: ${editing.title || "Untitled banner"}` : "Add homepage banner"}</p>
         <p className="text-xs text-muted">
           Banners appear as a slider at the top of the homepage, in the order below. Use an image
           or MP4 video of exactly 1600 × 600 px (8:3) so nothing gets cut off. Videos play muted
@@ -319,9 +345,9 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
 
         <div className="flex flex-wrap items-start gap-4">
           <MediaUpload label="English" url={imageUrl} onChange={setImageUrl} onBusy={setUploading} onError={setError} />
-          <MediaUpload label="Urdu (optional)" url={imageUrlUr} onChange={setImageUrlUr} onBusy={setUploading} onError={setError} />
-          <MediaUpload label="Phone, English (optional)" url={mobileUrl} onChange={setMobileUrl} onBusy={setUploading} onError={setError} />
-          <MediaUpload label="Phone, Urdu (optional)" url={mobileUrlUr} onChange={setMobileUrlUr} onBusy={setUploading} onError={setError} />
+          <MediaUpload label="Urdu (optional)" url={imageUrlUr} onChange={setImageUrlUr} onRemove={() => setImageUrlUr(null)} onBusy={setUploading} onError={setError} />
+          <MediaUpload label="Phone, English (optional)" url={mobileUrl} onChange={setMobileUrl} onRemove={() => setMobileUrl(null)} onBusy={setUploading} onError={setError} />
+          <MediaUpload label="Phone, Urdu (optional)" url={mobileUrlUr} onChange={setMobileUrlUr} onRemove={() => setMobileUrlUr(null)} onBusy={setUploading} onError={setError} />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -356,15 +382,25 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
 
         {error ? <p className="text-[12.5px] font-semibold text-danger">{error}</p> : null}
 
-        <div>
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending || uploading}
+            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending || uploading}
             className="rounded-[7px] bg-accent px-5 py-2.5 text-[13px] font-bold text-white disabled:opacity-60"
           >
-            {createMutation.isPending ? "Saving…" : "Add banner"}
+            {saveMutation.isPending ? "Saving…" : editing ? "Save changes" : "Add banner"}
           </button>
+          {editing ? (
+            <button
+              type="button"
+              onClick={() => fillForm(null)}
+              disabled={saveMutation.isPending}
+              className="rounded-[7px] border border-border bg-white px-5 py-2.5 text-[13px] font-bold text-ink-dark disabled:opacity-60"
+            >
+              Cancel
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -401,6 +437,17 @@ export function BannersPage({ bannersOnly = false }: { bannersOnly?: boolean }) 
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={saveMutation.isPending || uploading}
+                onClick={() => {
+                  fillForm(b);
+                  formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="rounded-md border border-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-primary disabled:opacity-60"
+              >
+                Edit
+              </button>
               <button
                 type="button"
                 onClick={() => toggleMutation.mutate({ id: b.id, is_active: !b.is_active })}

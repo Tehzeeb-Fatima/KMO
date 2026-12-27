@@ -191,10 +191,19 @@ function HomeBanner({ banners }: { banners: BannerRow[] | undefined }) {
                     onEnded={count > 1 && isActive ? nextAfterVideo : undefined}
                   />
                 ) : (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${cdnImage(media, 1600)})` }}
-                  />
+                  <>
+                    {/* a phone picture that is not 4:5 is shown whole, over a blurred copy that fills the rest */}
+                    {phoneMedia ? (
+                      <div
+                        className="absolute -inset-6 bg-cover bg-center blur-xl"
+                        style={{ backgroundImage: `url(${cdnImage(media, 1600)})` }}
+                      />
+                    ) : null}
+                    <div
+                      className={`absolute inset-0 bg-center ${phoneMedia ? "bg-contain bg-no-repeat" : "bg-cover"}`}
+                      style={{ backgroundImage: `url(${cdnImage(media, 1600)})` }}
+                    />
+                  </>
                 )}
                 {b.link_url && isActive ? (
                   b.link_url.startsWith("/") ? (
