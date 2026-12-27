@@ -228,6 +228,7 @@ function HomeCard({
   pricing,
   colour,
   short = false,
+  wide,
   className = "",
 }: {
   product: Product;
@@ -235,6 +236,8 @@ function HomeCard({
   colour?: string | null;
   /** Don't Miss This: fixed height, photo filling the card, details and a button over it */
   short?: boolean;
+  /** Promotion with one or two products: photo on one side, details on the other. "sm" keeps the normal card on phones. */
+  wide?: "always" | "sm";
   className?: string;
 }) {
   const c = useCopy();
@@ -308,6 +311,56 @@ function HomeCard({
               <AddToCartButton className={button} productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
             )}
           </div>
+        </div>
+      </div>
+    );
+  }
+  if (wide) {
+    const always = wide === "always";
+    const button =
+      "inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 text-[15px] font-bold text-white disabled:opacity-60 max-sm:h-10 max-sm:px-4 max-sm:text-[13.5px]";
+    return (
+      <div className={`flex min-w-0 overflow-hidden rounded-xl border border-border bg-white ${always ? "" : "max-sm:flex-col"} ${className}`}>
+        <Link
+          href={card.href}
+          aria-label={card.name}
+          className={`relative block shrink-0 bg-white ${always ? "h-[190px] w-[42%] sm:h-[320px]" : "aspect-square w-full sm:aspect-auto sm:h-[280px] sm:w-1/2"}`}
+        >
+          {card.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={cdnImage(card.imageUrl, 800)}
+              alt={card.name}
+              loading="lazy"
+              onError={(e) => {
+                if (e.currentTarget.src !== card.imageUrl) e.currentTarget.src = card.imageUrl!;
+              }}
+              className="absolute inset-0 h-full w-full object-contain p-2 sm:p-4"
+            />
+          ) : null}
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-3 sm:gap-3 sm:p-6">
+          <Link
+            href={card.href}
+            className={`line-clamp-3 font-bold leading-[1.3] text-ink [unicode-bidi:plaintext] ${always ? "text-[16px] sm:text-[24px] lg:text-[28px]" : "text-[14px] sm:text-[18px]"}`}
+          >
+            {card.name}
+          </Link>
+          <span className="flex flex-wrap items-baseline gap-x-2.5">
+            <span className={`font-extrabold text-primary ${always ? "text-[20px] sm:text-[28px]" : "text-[16px] sm:text-[22px]"}`}>Rs. {cp.price.toLocaleString()}</span>
+            {cp.compareAtPrice && cp.compareAtPrice > cp.price ? (
+              <s className="text-[14px] text-muted">Rs. {cp.compareAtPrice.toLocaleString()}</s>
+            ) : null}
+          </span>
+          <span>
+            {needsChoice && !outOfStock ? (
+              <Link href={card.href} className={button}>
+                {c.options}
+              </Link>
+            ) : (
+              <AddToCartButton className={button} productId={p.id} variantId={variant?.id ?? null} outOfStock={outOfStock} name={card.name} price={cp.price} />
+            )}
+          </span>
         </div>
       </div>
     );
@@ -513,6 +566,15 @@ function useSectionProducts(key: string, filter: Parameters<typeof cachedProduct
 
 const SECTION_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6";
 
+/** A promotion's products always fill the row: one takes the full width, two take half each, and so on. */
+const PROMO_GRID: Record<number, string> = {
+  1: "grid gap-3",
+  2: "grid grid-cols-2 gap-3",
+  3: "grid grid-cols-2 gap-3 sm:grid-cols-3",
+  4: "grid grid-cols-2 gap-3 lg:grid-cols-4",
+  5: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5",
+};
+
 /** A category admin placed here in Admin > Categories; nothing when the place is off. */
 export function HomeCategory({ slot, pricing }: { slot: HomeSlot; pricing: Pricing }) {
   const c = useCopy();
@@ -549,16 +611,19 @@ export function HomePromotion({ promotions, pricing }: { promotions: PromotionWi
     <section className={SECTION}>
       <Link
         href={href}
-        className="relative mb-4 flex min-h-[200px] flex-col justify-between gap-4 overflow-hidden rounded-xl bg-primary bg-cover bg-center p-5 text-white sm:mb-5 sm:min-h-[240px] sm:p-8"
+        // the text stays on the left in Urdu too, clear of the subject of the photo
+        dir={promo.image_url ? "ltr" : undefined}
+        className="relative mb-4 flex min-h-[200px] flex-col justify-between gap-4 overflow-hidden rounded-xl bg-primary bg-cover bg-center p-5 text-white sm:mb-5 sm:min-h-[240px] sm:p-8 lg:aspect-[5/1]"
         style={
           promo.image_url
             ? {
-                backgroundImage: `linear-gradient(to top, rgba(28,10,42,0.92) 0%, rgba(28,10,42,0.55) 55%, rgba(28,10,42,0.25) 100%), url(${cdnImage(promo.image_url, 1400)})`,
+                // dark only behind the text, so the photo beside it stays bright
+                backgroundImage: `linear-gradient(to right, rgba(28,10,42,0.9) 0%, rgba(28,10,42,0.6) 45%, rgba(28,10,42,0) 72%), url(${cdnImage(promo.image_url, 1400)})`,
               }
             : undefined
         }
       >
-        <div className="max-w-[620px]">
+        <div className={promo.image_url ? "max-w-[60%] sm:max-w-[48%]" : "max-w-[620px]"}>
           <span className="inline-block rounded-full bg-accent px-3 py-1 text-[13px] font-extrabold">
             {promo.badge_text ||
               (promo.discount_type === "percentage"
@@ -579,9 +644,14 @@ export function HomePromotion({ promotions, pricing }: { promotions: PromotionWi
         </span>
       </Link>
       {shown.length ? (
-        <div className={SECTION_GRID}>
+        <div className={PROMO_GRID[shown.length] ?? SECTION_GRID}>
           {shown.map((p) => (
-            <HomeCard key={p.id} product={p} pricing={pricing} />
+            <HomeCard
+              key={p.id}
+              product={p}
+              pricing={pricing}
+              wide={shown.length === 1 ? "always" : shown.length === 2 ? "sm" : undefined}
+            />
           ))}
         </div>
       ) : null}

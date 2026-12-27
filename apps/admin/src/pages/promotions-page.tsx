@@ -635,7 +635,7 @@ function PromotionForm({
             </Field>
           </div>
 
-          <Field label="Banner image">
+          <Field label="Banner image (2000 × 400 px, subject right of the middle, no text)">
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -701,7 +701,7 @@ function PromotionForm({
             style={
               imageUrl
                 ? {
-                    backgroundImage: `linear-gradient(to top, rgba(28,10,42,0.92) 0%, rgba(28,10,42,0.55) 55%, rgba(28,10,42,0.25) 100%), url(${imageUrl})`,
+                    backgroundImage: `linear-gradient(to right, rgba(28,10,42,0.9) 0%, rgba(28,10,42,0.6) 45%, rgba(28,10,42,0) 72%), url(${imageUrl})`,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                   }
