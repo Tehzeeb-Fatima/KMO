@@ -27,7 +27,7 @@ export const translations = {
     footer: {
       help: "Help",
       description:
-        "A marketplace for one city. Verified Karachi vendors, cash on delivery, and delivery you can plan around.",
+        "Online shopping from verified vendors, with cash on delivery all over Pakistan.",
       shop: "Shop",
       categories: "Categories",
       featuredVendors: "Featured vendors",
@@ -48,7 +48,7 @@ export const translations = {
       terms: "Terms & conditions",
       privacy: "Privacy policy",
       rightsReserved: "Karachi Mart Online. All rights reserved.",
-      codAvailable: "Cash on delivery available citywide",
+      codAvailable: "Cash on delivery all over Pakistan",
     },
     home: {
       heroLiveBadge: "KARACHI, WE'RE LIVE!",
@@ -96,8 +96,8 @@ export const translations = {
       ratingsReviews: "Ratings & reviews",
       seeAllReviews: "See all reviews →",
       ratingsAcrossVendors: "ratings across all vendors",
-      whatKarachiSaying: "What Karachi is saying",
-      realFeedback: "Real feedback from customers across the city",
+      whatKarachiSaying: "What customers are saying",
+      realFeedback: "Real feedback from customers",
       limitedTimeDeals: "Limited-time deals",
       grabDeals: "Grab them before the timer runs out",
       shopAll: "Shop all →",
@@ -152,10 +152,10 @@ export const translations = {
       signUpLink: "Sign up",
       signInLink: "Sign in",
       signInSubtitle: "Sign in to track orders, manage your wishlist, and check out faster.",
-      signUpSubtitle: "Join Karachi Mart to shop from trusted vendors across the city.",
-      panelHeadline: "Karachi's marketplace, online.",
+      signUpSubtitle: "Join Karachi Mart to shop from trusted vendors, delivered all over Pakistan.",
+      panelHeadline: "Online shopping, all over Pakistan.",
       panelBody:
-        "Shop from thousands of vendors across Karachi — electronics, fashion, jewellery and more, delivered to your door.",
+        "Shop from verified vendors — electronics, fashion, jewellery and more, delivered to your door.",
       newToKmo: "New to Karachi Mart?",
       createAccount: "Create an account",
       emailTab: "Email",
@@ -441,7 +441,7 @@ export const translations = {
     },
     vendorsPage: {
       title: "All vendors",
-      subtitle: "Browse every verified Karachi shop selling on Karachi Mart.",
+      subtitle: "Browse every verified shop selling on Karachi Mart.",
       searchPlaceholder: "Search vendors by name…",
       noVendors: "No vendors found.",
     },
@@ -509,7 +509,7 @@ export const translations = {
     footer: {
       help: "مدد",
       description:
-        "ایک شہر کے لیے مارکیٹ پلیس۔ تصدیق شدہ کراچی وینڈرز، کیش آن ڈیلیوری، اور ایسی ڈیلیوری جس کی منصوبہ بندی کی جا سکے۔",
+        "تصدیق شدہ وینڈرز سے آن لائن خریداری، پورے پاکستان میں کیش آن ڈیلیوری کے ساتھ۔",
       shop: "خریداری",
       categories: "کیٹیگریز",
       featuredVendors: "نمایاں وینڈرز",
@@ -530,7 +530,7 @@ export const translations = {
       terms: "شرائط و ضوابط",
       privacy: "پرائیویسی پالیسی",
       rightsReserved: "کراچی مارٹ آن لائن۔ جملہ حقوق محفوظ ہیں۔",
-      codAvailable: "شہر بھر میں کیش آن ڈیلیوری دستیاب ہے",
+      codAvailable: "پورے پاکستان میں کیش آن ڈیلیوری",
     },
     home: {
       heroLiveBadge: "کراچی، ہم آن لائن ہو گئے!",
@@ -578,8 +578,8 @@ export const translations = {
       ratingsReviews: "ریٹنگز اور جائزے",
       seeAllReviews: "تمام جائزے دیکھیں ←",
       ratingsAcrossVendors: "تمام وینڈرز میں ریٹنگز",
-      whatKarachiSaying: "کراچی کیا کہہ رہا ہے",
-      realFeedback: "شہر بھر کے کسٹمرز کی حقیقی رائے",
+      whatKarachiSaying: "کسٹمرز کیا کہتے ہیں",
+      realFeedback: "کسٹمرز کی حقیقی رائے",
       limitedTimeDeals: "محدود وقت کی ڈیلز",
       grabDeals: "ٹائمر ختم ہونے سے پہلے حاصل کریں",
       shopAll: "سب خریدیں ←",
@@ -633,10 +633,10 @@ export const translations = {
       signUpLink: "سائن اپ کریں",
       signInLink: "سائن ان کریں",
       signInSubtitle: "آرڈرز ٹریک کرنے، وش لسٹ منظم کرنے اور تیز چیک آؤٹ کے لیے سائن ان کریں۔",
-      signUpSubtitle: "شہر بھر کے بھروسہ مند وینڈرز سے خریداری کے لیے کراچی مارٹ جوائن کریں۔",
-      panelHeadline: "کراچی کا مارکیٹ پلیس، اب آن لائن۔",
+      signUpSubtitle: "بھروسہ مند وینڈرز سے خریداری کے لیے کراچی مارٹ جوائن کریں۔",
+      panelHeadline: "پورے پاکستان میں آن لائن خریداری۔",
       panelBody:
-        "کراچی بھر کے ہزاروں وینڈرز سے خریداری کریں — الیکٹرانکس، فیشن، جیولری اور بہت کچھ، آپ کے دروازے تک ڈیلیور۔",
+        "تصدیق شدہ وینڈرز سے خریداری کریں — الیکٹرانکس، فیشن، جیولری اور بہت کچھ، آپ کے دروازے تک ڈیلیور۔",
       newToKmo: "کراچی مارٹ پر نئے ہیں؟",
       createAccount: "اکاؤنٹ بنائیں",
       emailTab: "ای میل",
@@ -922,7 +922,7 @@ export const translations = {
     },
     vendorsPage: {
       title: "تمام وینڈرز",
-      subtitle: "کراچی مارٹ پر فروخت کرنے والی ہر تصدیق شدہ کراچی دکان دیکھیں۔",
+      subtitle: "کراچی مارٹ پر فروخت کرنے والی ہر تصدیق شدہ دکان دیکھیں۔",
       searchPlaceholder: "نام سے وینڈرز تلاش کریں…",
       noVendors: "کوئی وینڈر نہیں ملا۔",
     },

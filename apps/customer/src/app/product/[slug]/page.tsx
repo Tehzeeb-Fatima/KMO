@@ -38,14 +38,14 @@ export async function generateMetadata({
   const title =
     savedTitle && !/(\.{3}|…)$/.test(savedTitle)
       ? savedTitle
-      : `${product.name} – ${price} | Buy Online in Karachi`;
+      : `${product.name} – ${price} | Buy Online in Pakistan`;
   // Short, English and complete: the start of the vendor's description, then
   // the price and cash on delivery, which is what shoppers compare in results.
   const summary = (product.description ?? "").replace(/\s+/g, " ").trim();
   const lead = summary.length > 110 ? `${summary.slice(0, 107).replace(/\s+\S*$/, "")}…` : summary;
   const description =
     product.seo_description ||
-    `${lead ? `${lead} ` : ""}${price}${product.vendors ? ` from ${product.vendors.store_name}` : ""}. Cash on delivery in Karachi.`;
+    `${lead ? `${lead} ` : ""}${price}${product.vendors ? ` from ${product.vendors.store_name}` : ""}. Cash on delivery all over Pakistan.`;
   const image = mainImageUrl(product.product_images);
 
   return {

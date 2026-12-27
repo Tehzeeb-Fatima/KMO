@@ -14,7 +14,7 @@ const EN = {
       body: (
         <>
           Karachi Mart Online (&ldquo;KMO&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) operates an
-          online marketplace that connects independent vendors in Karachi with customers. KMO is
+          online marketplace that connects independent vendors with customers across Pakistan. KMO is
           a platform operator — products listed on KMO are sold by independent, third-party
           vendors, not by KMO itself, unless stated otherwise.
         </>
@@ -71,7 +71,7 @@ const UR = {
       body: (
         <>
           کراچی مارٹ آن لائن (&ldquo;KMO&rdquo;، &ldquo;ہم&rdquo;) ایک آن لائن مارکیٹ پلیس چلاتا
-          ہے جو کراچی کے آزاد وینڈرز کو کسٹمرز سے جوڑتا ہے۔ KMO ایک پلیٹ فارم آپریٹر ہے — KMO پر
+          ہے جو آزاد وینڈرز کو پورے پاکستان کے کسٹمرز سے جوڑتا ہے۔ KMO ایک پلیٹ فارم آپریٹر ہے — KMO پر
           درج پراڈکٹس آزاد، تھرڈ پارٹی وینڈرز کی جانب سے فروخت کی جاتی ہیں، جب تک الگ سے نہ بتایا
           جائے، KMO خود سے نہیں۔
         </>

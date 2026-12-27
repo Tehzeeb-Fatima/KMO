@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@kmo/shared/ui/breadcrumbs";
 import { landingProducts } from "@/lib/seo-data";
-import { LANDING_PAGES, SITE_URL } from "@/lib/seo-pages";
+import { LANDING_PAGES, OG_IMAGE, SITE_URL } from "@/lib/seo-pages";
 import { BreadcrumbJsonLd, SeoFaqs, SeoProductGrid } from "@/components/seo-product-grid";
 
 /** Keyword landing pages (e.g. /mitti-ke-bartan). Only the listed slugs exist. */
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ landing: 
     title: page.title,
     description: page.description,
     alternates: { canonical: `/${page.slug}` },
-    openGraph: { title: page.title, description: page.description, url: `${SITE_URL}/${page.slug}` },
+    openGraph: { title: page.title, description: page.description, url: `${SITE_URL}/${page.slug}`, siteName: "Karachi Mart Online", images: [OG_IMAGE] },
   };
 }
 

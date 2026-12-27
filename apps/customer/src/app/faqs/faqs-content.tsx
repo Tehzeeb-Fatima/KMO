@@ -8,7 +8,7 @@ const EN = {
   faqs: [
     {
       q: "How does Cash on Delivery (COD) work?",
-      a: "Place your order online with no upfront payment. A rider brings your order to your address, and you pay in cash when it arrives. COD is available citywide across Karachi.",
+      a: "Place your order online with no upfront payment. A rider brings your order to your address, and you pay in cash when it arrives. COD is available all over Pakistan.",
     },
     {
       q: "Can I order from multiple stores in one checkout?",
@@ -16,7 +16,7 @@ const EN = {
     },
     {
       q: "How long does delivery take?",
-      a: "Most orders within Karachi arrive within 3–5 working days, though this can vary by vendor and area. Each vendor sets their own delivery estimate and shipping policy on their store page.",
+      a: "Most orders arrive within 3–5 working days, though this can vary by vendor and city. Each vendor sets their own delivery estimate and shipping policy on their store page.",
     },
     {
       q: "Can I return a product?",
@@ -43,7 +43,7 @@ const UR = {
   faqs: [
     {
       q: "کیش آن ڈیلیوری (COD) کیسے کام کرتی ہے؟",
-      a: "کوئی پیشگی ادائیگی کیے بغیر آن لائن آرڈر دیں۔ ایک رائیڈر آپ کا آرڈر آپ کے پتے پر پہنچائے گا، اور پہنچنے پر آپ نقد ادائیگی کریں گے۔ COD پورے کراچی میں دستیاب ہے۔",
+      a: "کوئی پیشگی ادائیگی کیے بغیر آن لائن آرڈر دیں۔ ایک رائیڈر آپ کا آرڈر آپ کے پتے پر پہنچائے گا، اور پہنچنے پر آپ نقد ادائیگی کریں گے۔ COD پورے پاکستان میں دستیاب ہے۔",
     },
     {
       q: "کیا میں ایک ہی چیک آؤٹ میں کئی اسٹورز سے آرڈر کر سکتا ہوں؟",
@@ -51,7 +51,7 @@ const UR = {
     },
     {
       q: "ڈیلیوری میں کتنا وقت لگتا ہے؟",
-      a: "کراچی کے اندر زیادہ تر آرڈرز 3–5 کاروباری دنوں میں پہنچ جاتے ہیں، اگرچہ یہ وینڈر اور علاقے کے لحاظ سے مختلف ہو سکتا ہے۔ ہر وینڈر اپنی اسٹور پیج پر اپنا ڈیلیوری تخمینہ اور شپنگ پالیسی طے کرتا ہے۔",
+      a: "زیادہ تر آرڈرز 3–5 کاروباری دنوں میں پہنچ جاتے ہیں، اگرچہ یہ وینڈر اور شہر کے لحاظ سے مختلف ہو سکتا ہے۔ ہر وینڈر اپنی اسٹور پیج پر اپنا ڈیلیوری تخمینہ اور شپنگ پالیسی طے کرتا ہے۔",
     },
     {
       q: "کیا میں پراڈکٹ واپس کر سکتا ہوں؟",

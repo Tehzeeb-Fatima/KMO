@@ -32,8 +32,8 @@ export function AuthLayout({
   children,
   footer,
   className,
-  panelHeadline = "Karachi's marketplace, online.",
-  panelBody = "Thousands of vendors across Karachi, one storefront to manage them all.",
+  panelHeadline = "Online shopping, all over Pakistan.",
+  panelBody = "Shop from verified vendors or run your own store. Cash on delivery.",
   logoSrc,
 }: AuthLayoutProps) {
   const logo = logoSrc ? (

@@ -7,7 +7,7 @@ export default function NotFound() {
         404
       </span>
       <h1 className="mt-5 text-2xl font-extrabold tracking-[-0.03em] text-ink">
-        This page wandered off somewhere in Karachi
+        This page could not be found
       </h1>
       <p className="mt-2 max-w-sm text-[15.5px] text-muted">
         The page you&rsquo;re looking for doesn&rsquo;t exist or may have moved.

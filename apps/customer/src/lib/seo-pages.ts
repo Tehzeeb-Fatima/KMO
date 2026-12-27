@@ -3,6 +3,10 @@
 
 export const SITE_URL = "https://karachimartonline.com";
 
+/** Link preview image (WhatsApp, Facebook). A page that sets its own openGraph
+ * must pass this too, or its shared links show no image. */
+export const OG_IMAGE = { url: "/og-kmo-pakistan.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Karachi Mart Online: fashion, jewellery, kitchen and home. Cash on delivery all over Pakistan. www.karachimartonline.com" };
+
 export interface CategoryCopy {
   title: string;
   description: string;
@@ -12,65 +16,65 @@ export interface CategoryCopy {
 /** Hand-written copy for main categories, by slug. Sub-categories get a generated line. */
 export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   "womens-fashion": {
-    title: "Women's Clothing Online in Karachi – Lawn, Co-ord Sets, Nightwear & Bags",
+    title: "Women's Clothing Online in Pakistan – Lawn, Co-ord Sets, Nightwear & Bags",
     description:
-      "Shop women's clothing in Karachi: unstitched lawn, ready-to-wear, formal and bridal wear, co-ord sets, nightwear, footwear and handbags. Cash on delivery.",
+      "Shop women's clothing in Pakistan: unstitched lawn, ready-to-wear, formal and bridal wear, co-ord sets, nightwear, footwear and handbags. Cash on delivery.",
     intro:
-      "Ready-to-wear suits, co-ord sets, nightwear, formal and bridal outfits, footwear and handbags from verified Karachi sellers. Pay cash when your order arrives.",
+      "Ready-to-wear suits, co-ord sets, nightwear, formal and bridal outfits, footwear and handbags from verified sellers. Pay cash when your order arrives.",
   },
   "kids-fashion": {
-    title: "Kids Clothes Online in Karachi – Baby, Girls & Boys Wear",
+    title: "Kids Clothes Online in Pakistan – Baby, Girls & Boys Wear",
     description:
-      "Buy kids clothes in Karachi: baby wear, girls' dresses, boys' hoodies and sets, from newborn to 14 years. Branded pieces, cash on delivery.",
+      "Buy kids clothes in Pakistan: baby wear, girls' dresses, boys' hoodies and sets, from newborn to 14 years. Branded pieces, cash on delivery.",
     intro:
-      "Clothing for babies, girls and boys from newborn to 14 years: hoodies, sweatshirts, party dresses, rompers and everyday sets. Cash on delivery across Karachi.",
+      "Clothing for babies, girls and boys from newborn to 14 years: hoodies, sweatshirts, party dresses, rompers and everyday sets. Cash on delivery all over Pakistan.",
   },
   "mens-fashion": {
-    title: "Men's Clothing Online in Karachi – Shalwar Kameez, Tracksuits & More",
+    title: "Men's Clothing Online in Pakistan – Shalwar Kameez, Tracksuits & More",
     description:
-      "Shop men's clothing in Karachi: shalwar kameez, kurtas, shirts, tracksuits, footwear and accessories from Karachi stores. Cash on delivery.",
+      "Shop men's clothing in Pakistan: shalwar kameez, kurtas, shirts, tracksuits, footwear and accessories from verified stores. Cash on delivery.",
     intro:
-      "Shalwar kameez, kurtas, shirts, tracksuits, footwear and accessories from verified Karachi sellers, delivered to your door.",
+      "Shalwar kameez, kurtas, shirts, tracksuits, footwear and accessories from verified sellers, delivered to your door.",
   },
   "home-living": {
-    title: "Home & Kitchen Products Online in Karachi – Cookware, Storage & Décor",
+    title: "Home & Kitchen Products Online in Pakistan – Cookware, Storage & Décor",
     description:
-      "Buy home and kitchen products in Karachi: cookware, clay pots, storage organisers, home décor, cleaning supplies and tools. Cash on delivery.",
+      "Buy home and kitchen products in Pakistan: cookware, clay pots, storage organisers, home décor, cleaning supplies and tools. Cash on delivery.",
     intro:
       "Kitchenware, clay cookware, storage organisers, home décor, cleaning supplies and tools for every Karachi home. Pay cash on delivery.",
   },
   "beauty-personal-care": {
-    title: "Beauty & Personal Care Online in Karachi – Skincare, Makeup & Haircare",
+    title: "Beauty & Personal Care Online in Pakistan – Skincare, Makeup & Haircare",
     description:
-      "Shop skincare, makeup, haircare, fragrances and grooming products in Karachi from verified sellers. Cash on delivery.",
-    intro: "Skincare, makeup, haircare, fragrances and grooming essentials from verified Karachi sellers.",
+      "Shop skincare, makeup, haircare, fragrances and grooming products in Pakistan from verified sellers. Cash on delivery.",
+    intro: "Skincare, makeup, haircare, fragrances and grooming essentials from verified sellers.",
   },
   electronics: {
-    title: "Electronics & Mobile Accessories Online in Karachi – Covers, Chargers & Appliances",
+    title: "Electronics & Mobile Accessories Online in Pakistan – Covers, Chargers & Appliances",
     description:
-      "Buy mobile covers, chargers, cables, earbuds and home appliances in Karachi. Air fryers, blenders, ovens and more with cash on delivery.",
+      "Buy mobile covers, chargers, cables, earbuds and home appliances in Pakistan. Air fryers, blenders, ovens and more with cash on delivery.",
     intro:
-      "Mobile covers, chargers, cables, earbuds and kitchen appliances such as air fryers, blenders and ovens. Cash on delivery across Karachi.",
+      "Mobile covers, chargers, cables, earbuds and kitchen appliances such as air fryers, blenders and ovens. Cash on delivery all over Pakistan.",
   },
   "jewellery-watches": {
-    title: "Artificial Jewellery Online in Karachi – Bangles, Earrings & Bridal Sets",
+    title: "Artificial Jewellery Online in Pakistan – Bangles, Earrings & Bridal Sets",
     description:
-      "Shop artificial jewellery in Karachi: bangles, churiyan, earrings, necklace sets, bridal jewellery and watches. Cash on delivery.",
+      "Shop artificial jewellery in Pakistan: bangles, churiyan, earrings, necklace sets, bridal jewellery and watches. Cash on delivery.",
     intro:
-      "Bangles, churiyan, earrings, necklace sets, bridal jewellery and watches from Karachi sellers.",
+      "Bangles, churiyan, earrings, necklace sets, bridal jewellery and watches from verified sellers.",
   },
   "toys-baby": {
-    title: "Toys & Baby Products Online in Karachi",
-    description: "Buy toys, educational games and baby care products in Karachi. Cash on delivery.",
-    intro: "Toys, educational games and baby care essentials, delivered across Karachi.",
+    title: "Toys & Baby Products Online in Pakistan",
+    description: "Buy toys, educational games and baby care products in Pakistan. Cash on delivery.",
+    intro: "Toys, educational games and baby care essentials, delivered all over Pakistan.",
   },
   "books-stationery": {
-    title: "Books & Stationery Online in Karachi",
-    description: "Shop school books, Islamic books, notebooks and art supplies in Karachi. Cash on delivery.",
-    intro: "School books, Islamic books, novels, notebooks and art supplies from Karachi sellers.",
+    title: "Books & Stationery Online in Pakistan",
+    description: "Shop school books, Islamic books, notebooks and art supplies in Pakistan. Cash on delivery.",
+    intro: "School books, Islamic books, novels, notebooks and art supplies from verified sellers.",
   },
   "handmade-crafts": {
-    title: "Handmade Crochet & Crafts Online in Karachi",
+    title: "Handmade Crochet & Crafts Online in Pakistan",
     description:
       "Buy handmade crochet clothing, bags, baby sets, toys and gifts made by Karachi artisans. Cash on delivery.",
     intro: "Crochet clothing, bags, baby sets, toys, hand embroidery and gifts, handmade by Karachi artisans.",
@@ -80,20 +84,20 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     description:
       "Order grocery online in Karachi: fruits, vegetables, milk, meat, beverages, ice cream, household items and baby essentials. Home delivery with cash on delivery.",
     intro:
-      "Fruits, vegetables, milk, meat, beverages, ice cream, household items and baby essentials from Karachi sellers, delivered to your door. Pay cash when your order arrives.",
+      "Fruits, vegetables, milk, meat, beverages, ice cream, household items and baby essentials from verified sellers, delivered to your door. Pay cash when your order arrives.",
   },
   "food-items": {
-    title: "Food Items Online in Karachi – Dry Fruits, Nuts, Dates & Gift Boxes",
-    description: "Buy food items online in Karachi: dry fruits, nuts, dates and gift boxes from Karachi sellers. Cash on delivery.",
-    intro: "Dry fruits, nuts, dates, gift boxes and other food items from Karachi sellers, delivered to your door.",
+    title: "Food Items Online in Pakistan – Dry Fruits, Nuts, Dates & Gift Boxes",
+    description: "Buy food items online in Pakistan: dry fruits, nuts, dates and gift boxes from verified sellers. Cash on delivery.",
+    intro: "Dry fruits, nuts, dates, gift boxes and other food items from verified sellers, delivered to your door.",
   },
 };
 
 export function subCategoryCopy(name: string, parentName?: string): CategoryCopy {
   return {
-    title: `${name} Online in Karachi${parentName ? ` – ${parentName}` : ""} | Karachi Mart Online`,
-    description: `Shop ${name.toLowerCase()} online in Karachi from verified Karachi sellers on Karachi Mart Online. Cash on delivery across Karachi.`,
-    intro: `Shop ${name.toLowerCase()} from verified Karachi sellers. Pay cash when your order arrives.`,
+    title: `${name} Online in Pakistan${parentName ? ` – ${parentName}` : ""} | Karachi Mart Online`,
+    description: `Shop ${name.toLowerCase()} online in Pakistan from verified sellers on Karachi Mart Online. Cash on delivery all over Pakistan.`,
+    intro: `Shop ${name.toLowerCase()} from verified sellers. Pay cash when your order arrives.`,
   };
 }
 
@@ -158,8 +162,8 @@ export const LANDING_PAGES: LandingPage[] = [
         a: "Yes. Use a low to medium flame and let the pot warm up gradually.",
       },
       {
-        q: "Do you deliver across Karachi?",
-        a: "Yes. Orders are delivered across Karachi and you pay cash on delivery.",
+        q: "Do you deliver all over Pakistan?",
+        a: "Yes. Orders are delivered all over Pakistan and you pay cash on delivery.",
       },
     ],
   },
@@ -187,12 +191,12 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Ladies Nightwear & Loungewear in Karachi",
     intro: [
       "Comfortable night suits and loungewear in silk, cotton and ribbed fabrics, available in sizes S, M, L, XL and XXL.",
-      "Pick your colour and size, and pay cash on delivery anywhere in Karachi.",
+      "Pick your colour and size, and pay cash on delivery anywhere in Pakistan.",
     ],
     categorySlugs: ["womens-fashion-nightwear-loungewear"],
     faqs: [
       { q: "Which sizes are available?", a: "Most sets come in S, M, L, XL and XXL. Select your size on the product page." },
-      { q: "Do you deliver across Karachi?", a: "Yes, with cash on delivery." },
+      { q: "Do you deliver all over Pakistan?", a: "Yes, with cash on delivery." },
     ],
   },
   {
@@ -203,7 +207,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Kitchen Appliances in Karachi",
     intro: [
       "Air fryers, blenders, hand mixers, electric ovens, meat choppers, sandwich makers and more from trusted brands.",
-      "Delivered across Karachi with cash on delivery.",
+      "Delivered all over Pakistan with cash on delivery.",
     ],
     categorySlugs: ["electronics-home-appliances"],
     faqs: [{ q: "Can I pay cash on delivery?", a: "Yes. All orders are cash on delivery." }],
@@ -216,7 +220,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Mobile Covers & Accessories in Karachi",
     intro: [
       "Phone cases for iPhone and Samsung, MagSafe covers, fast chargers, cables and earbuds.",
-      "Check the model in the product name before ordering. Cash on delivery across Karachi.",
+      "Check the model in the product name before ordering. Cash on delivery all over Pakistan.",
     ],
     categorySlugs: ["electronics-mobile-cases-covers", "electronics-mobile-accessories", "electronics-earbuds-headphones"],
     faqs: [{ q: "How do I know the cover fits my phone?", a: "The phone model is written in each product name. Pick the exact model you use." }],
@@ -238,11 +242,11 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "online-shopping-karachi",
     title: "Online Shopping in Karachi – Karachi Mart Online | Cash on Delivery",
     description:
-      "Karachi Mart Online is an online shopping mart for Karachi: clothes, shoes, bags, kitchenware, clay cookware, beauty and more from verified Karachi stores. Cash on delivery.",
+      "Karachi Mart Online is an online shopping mart: clothes, shoes, bags, kitchenware, clay cookware, beauty and more from verified Karachi stores. Cash on delivery.",
     h1: "Online Shopping in Karachi",
     intro: [
       "Karachi Mart Online (KMO) brings verified Karachi stores together in one online mart: ladies suits, kids clothes, shoes, handbags, kitchenware, mitti ke bartan, storage, beauty and more.",
-      "Order from home, pay cash when the parcel arrives, and get delivery anywhere in Karachi.",
+      "Order from home, pay cash when the parcel arrives, and get delivery anywhere in Pakistan.",
     ],
     categorySlugs: [
       "womens-fashion-nightwear-loungewear",
@@ -252,7 +256,7 @@ export const LANDING_PAGES: LandingPage[] = [
       "womens-fashion-handbags-clutches",
     ],
     faqs: [
-      { q: "What is Karachi Mart Online?", a: "Karachi Mart Online (KMO) is an online marketplace where verified Karachi stores sell their products, delivered across Karachi." },
+      { q: "What is Karachi Mart Online?", a: "Karachi Mart Online (KMO) is an online marketplace where verified Karachi stores sell their products, delivered all over Pakistan." },
       { q: "Can I pay cash on delivery?", a: "Yes. Every order on Karachi Mart Online can be paid in cash when it arrives." },
       { q: "How long does delivery take?", a: "Most orders arrive in 3 to 5 working days." },
     ],
@@ -276,7 +280,7 @@ export const LANDING_PAGES: LandingPage[] = [
     nameTerms: ["suit", "co-ord", "lawn"],
     faqs: [
       { q: "Are the suits stitched or unstitched?", a: "Both are available. Each product says whether it is ready-to-wear or unstitched fabric." },
-      { q: "Can I pay cash on delivery?", a: "Yes. All orders are cash on delivery across Karachi." },
+      { q: "Can I pay cash on delivery?", a: "Yes. All orders are cash on delivery all over Pakistan." },
     ],
   },
   {
@@ -287,7 +291,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Ladies Bags in Karachi",
     intro: [
       "Handbags, shoulder bags, totes, purses and clutches for daily use, office and weddings.",
-      "Delivered across Karachi with cash on delivery.",
+      "Delivered all over Pakistan with cash on delivery.",
     ],
     categorySlugs: ["womens-fashion-handbags-clutches"],
     nameTerms: ["handbag", "purse", "tote", "shoulder bag"],
@@ -297,7 +301,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "ladies-shoes-slippers-karachi",
     title: "Ladies Shoes & Slippers Online in Karachi – Heels, Sandals & Chappals",
     description:
-      "Buy ladies shoes and slippers online in Karachi: heels, sandals, chappals, flats and casual shoes. Cash on delivery across Karachi.",
+      "Buy ladies shoes and slippers online in Karachi: heels, sandals, chappals, flats and casual shoes. Cash on delivery all over Pakistan.",
     h1: "Ladies Shoes & Slippers in Karachi",
     intro: [
       "Heels, sandals, slippers, chappals, flats and casual shoes for everyday wear, Eid and weddings.",
@@ -311,11 +315,11 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "shirts-trousers-karachi",
     title: "Shirts, T-Shirts & Trousers Online in Karachi – Men & Boys",
     description:
-      "Shop shirts, t-shirts, hoodies and trousers online in Karachi for men and boys. Cash on delivery across Karachi.",
+      "Shop shirts, t-shirts, hoodies and trousers online in Karachi for men and boys. Cash on delivery all over Pakistan.",
     h1: "Shirts, T-Shirts & Trousers in Karachi",
     intro: [
       "Shirts, t-shirts, hoodies, sweatshirts, trousers and joggers for men and boys.",
-      "Sizes are shown on each product. Pay cash on delivery anywhere in Karachi.",
+      "Sizes are shown on each product. Pay cash on delivery anywhere in Pakistan.",
     ],
     categorySlugs: ["kids-fashion-boys-clothing", "mens-fashion-activewear-tracksuits"],
     nameTerms: ["shirt", "trouser", "hoodie", "jogger", "sweatshirt"],
@@ -329,7 +333,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Boys Clothes in Karachi",
     intro: [
       "Shirts, hoodies, sweatshirts, trousers and matching sets for boys, with the age size on every product.",
-      "Delivered across Karachi with cash on delivery.",
+      "Delivered all over Pakistan with cash on delivery.",
     ],
     categorySlugs: ["kids-fashion-boys-clothing"],
     nameTerms: ["boys"],
@@ -343,7 +347,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Girls Clothes in Karachi",
     intro: [
       "Frocks, party dresses, hoodies, sweatshirts and everyday sets for girls, from babies up to 14 years.",
-      "Every product shows its age size. Pay cash on delivery across Karachi.",
+      "Every product shows its age size. Pay cash on delivery all over Pakistan.",
     ],
     categorySlugs: ["kids-fashion-girls-clothing", "kids-fashion-baby-clothing-0-2-years"],
     nameTerms: ["girls", "frock"],
@@ -361,7 +365,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     categorySlugs: ["womens-fashion-abaya-hijab-dupatta"],
     nameTerms: ["hijab", "abaya", "dupatta", "scarf"],
-    faqs: [{ q: "Do you deliver across Karachi?", a: "Yes, with cash on delivery." }],
+    faqs: [{ q: "Do you deliver all over Pakistan?", a: "Yes, with cash on delivery." }],
   },
   {
     slug: "eid-shopping-karachi",
@@ -371,7 +375,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Eid Shopping in Karachi",
     intro: [
       "Everything for Eid in one place: ladies suits and formal wear, kids clothes, bangles and jewellery, mehndi, shoes, bags and gifts.",
-      "Order early, pay cash on delivery, and get it delivered anywhere in Karachi.",
+      "Order early, pay cash on delivery, and get it delivered anywhere in Pakistan.",
     ],
     categorySlugs: [
       "womens-fashion-formal-bridal-wear",
@@ -407,11 +411,11 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Storage & Organisers in Karachi",
     intro: [
       "Kitchen racks, spice and fridge organisers, wardrobe and shoe organisers, baskets and bathroom storage.",
-      "Cash on delivery across Karachi.",
+      "Cash on delivery all over Pakistan.",
     ],
     categorySlugs: ["home-living-storage-organisers"],
     nameTerms: ["organizer", "organiser", "storage", "rack"],
-    faqs: [{ q: "Do you deliver across Karachi?", a: "Yes, with cash on delivery." }],
+    faqs: [{ q: "Do you deliver all over Pakistan?", a: "Yes, with cash on delivery." }],
   },
   {
     slug: "dry-fruits-karachi",
@@ -421,7 +425,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Dry Fruits in Karachi",
     intro: [
       "Almonds, pistachios, cashews, walnuts, raisins and mixed dry fruit gift boxes from a Karachi seller.",
-      "Delivered across Karachi with cash on delivery.",
+      "Delivered all over Pakistan with cash on delivery.",
     ],
     categorySlugs: ["food-dry-fruits-dry-fruits-nuts"],
     vendorSlugs: ["karachi-dry-fruit-60f7a0fc"],
@@ -436,7 +440,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Beauty Products in Karachi",
     intro: [
       "Skincare, makeup, haircare, bath and body products, beauty tools and mehndi from verified Karachi sellers.",
-      "Pay cash on delivery anywhere in Karachi.",
+      "Pay cash on delivery anywhere in Pakistan.",
     ],
     categorySlugs: [
       "beauty-personal-care-skincare",
@@ -456,7 +460,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Winter Clothes in Karachi",
     intro: [
       "Warm hoodies, sweatshirts, fleece sets, sweaters and jackets to get through the cold months, with the exact size shown on every product.",
-      "Sold by verified Karachi sellers. Pay cash on delivery anywhere in Karachi.",
+      "Sold by verified Karachi sellers. Pay cash on delivery anywhere in Pakistan.",
     ],
     nameTerms: ["hoodie", "sweatshirt", "sweater", "fleece", "jacket", "sherpa", "thermal", "cardigan"],
     linkFrom: ["kids-fashion", "womens-fashion", "mens-fashion"],
@@ -505,7 +509,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Tiny Treasures – Baby & Kids Clothes in Karachi",
     intro: [
       "Tiny Treasures is a Karachi store selling branded baby, girls' and boys' clothing: hoodies, sweatshirts, party dresses, rompers, joggers and sets, each with its age size in the name.",
-      "Every piece is delivered across Karachi with cash on delivery.",
+      "Every piece is delivered all over Pakistan with cash on delivery.",
     ],
     vendorSlugs: ["tiny-treasures-6e9a2bf9"],
     linkFrom: ["kids-fashion"],

@@ -353,11 +353,11 @@ export default function ProductDetailClient({
                 !outOfStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
               url: `https://karachimartonline.com/product/${product.slug}`,
               seller: { "@type": "Organization", name: product.vendors?.store_name ?? "Karachi Mart Online" },
-              areaServed: "Karachi",
-              // Matches the shipping policy page: Karachi, 3 to 5 working days.
+              areaServed: "PK",
+              // Matches the help page: all of Pakistan, 3 to 5 working days.
               shippingDetails: {
                 "@type": "OfferShippingDetails",
-                shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK", addressRegion: "Sindh" },
+                shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
                 deliveryTime: {
                   "@type": "ShippingDeliveryTime",
                   transitTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 5, unitCode: "DAY" },

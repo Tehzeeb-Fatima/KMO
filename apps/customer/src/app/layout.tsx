@@ -1,3 +1,4 @@
+import { OG_IMAGE } from "@/lib/seo-pages";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono, Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
@@ -27,12 +28,12 @@ const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
 
 const SITE_URL = "https://karachimartonline.com";
 const SITE_DESCRIPTION =
-  "Shop online in Karachi from verified Karachi stores: women's and kids' fashion, home and kitchen, clay cookware, jewellery, electronics and more. Cash on delivery across Karachi.";
+  "Online shopping in Pakistan from verified stores: women's and kids' fashion, home and kitchen, jewellery, beauty and more. Cash on delivery all over Pakistan.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Karachi Mart Online (KMO) – Online Shopping Mart in Karachi | Cash on Delivery",
+    default: "Karachi Mart Online (KMO) – Online Shopping in Pakistan | Cash on Delivery",
     template: "%s",
   },
   description: SITE_DESCRIPTION,
@@ -40,12 +41,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Karachi Mart Online",
-    url: SITE_URL,
-    title: "Karachi Mart Online – Online Shopping in Karachi",
+    // no url here: pages that inherit this would all claim to be the home page
+    title: "Online Shopping in Pakistan – Karachi Mart Online",
     // short so WhatsApp/Facebook previews don't cut it off
-    description: "Verified Karachi stores: fashion, home & kitchen, jewellery and more. Cash on delivery across Karachi.",
+    description: "Fashion, jewellery, home and kitchen in one place. Order online and pay cash on delivery anywhere in Pakistan.",
     locale: "en_PK",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Karachi Mart Online" }],
+    images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image" },
   // Set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION to the Search Console code.
@@ -73,7 +74,7 @@ const SITE_JSON_LD = [
     logo: `${SITE_URL}/android-chrome-512x512.png`,
     email: "contact@karachimartonline.com",
     telephone: "+92 371 2104790",
-    areaServed: "Karachi",
+    areaServed: { "@type": "Country", name: "Pakistan" },
     sameAs: [
       "https://www.facebook.com/share/18hwkW51XP/",
       "https://www.instagram.com/karachimartonline/",

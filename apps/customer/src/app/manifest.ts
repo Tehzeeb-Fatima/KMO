@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Karachi Mart Online",
     short_name: "Karachi Mart",
-    description: "A marketplace for one city — verified Karachi vendors, cash on delivery.",
+    description: "Online shopping in Pakistan from verified vendors, with cash on delivery.",
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",

@@ -1,3 +1,4 @@
+import { OG_IMAGE } from "@/lib/seo-pages";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cachedServerSupabase } from "@/lib/server-cache";
@@ -51,11 +52,11 @@ export async function generateMetadata({
 
   const sells = vendor.topCategories.join(" & ");
   const title = sells
-    ? `${vendor.store_name} – ${sells} Online in Karachi | Karachi Mart Online`
-    : `${vendor.store_name} – Shop Online in Karachi | Karachi Mart Online`;
+    ? `${vendor.store_name} – ${sells} Online in Pakistan | Karachi Mart Online`
+    : `${vendor.store_name} – Shop Online in Pakistan | Karachi Mart Online`;
   const description =
     shorten(vendor.description?.replace(/\s+/g, " ").trim() ?? "", 160) ||
-    `Shop ${vendor.store_name}${sells ? ` for ${sells.toLowerCase()}` : ""} online on Karachi Mart Online. Verified Karachi seller, cash on delivery.`;
+    `Shop ${vendor.store_name}${sells ? ` for ${sells.toLowerCase()}` : ""} online on Karachi Mart Online. Verified seller, cash on delivery all over Pakistan.`;
   const image = vendor.cover_url || vendor.logo_url || undefined;
 
   return {
@@ -68,7 +69,7 @@ export async function generateMetadata({
       title,
       description,
       url: `https://karachimartonline.com/store/${slug}`,
-      images: image ? [{ url: image, alt: vendor.store_name }] : undefined,
+      images: image ? [{ url: image, alt: vendor.store_name }] : [OG_IMAGE],
     },
   };
 }

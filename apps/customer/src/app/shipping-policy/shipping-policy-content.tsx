@@ -8,7 +8,7 @@ const EN = {
   sections: [
     {
       title: "Delivery areas",
-      body: "KMO delivers across Karachi. Cash on Delivery is available citywide.",
+      body: "KMO delivers all over Pakistan. Cash on Delivery is available in every city we deliver to.",
     },
     {
       title: "Delivery charges",
@@ -16,7 +16,7 @@ const EN = {
     },
     {
       title: "Delivery time",
-      body: "Typical delivery within Karachi takes 3–5 working days from when your order is confirmed. Some vendors use their own courier and delivery windows — check the individual store page for specifics.",
+      body: "Typical delivery takes 3–5 working days from when your order is confirmed. Some vendors use their own courier and delivery windows — check the individual store page for specifics.",
     },
     {
       title: "Who delivers your order",
@@ -35,7 +35,7 @@ const UR = {
   sections: [
     {
       title: "ڈیلیوری کے علاقے",
-      body: "KMO پورے کراچی میں ڈیلیور کرتا ہے۔ کیش آن ڈیلیوری پورے شہر میں دستیاب ہے۔",
+      body: "KMO پورے پاکستان میں ڈیلیور کرتا ہے۔ کیش آن ڈیلیوری ہر اس شہر میں دستیاب ہے جہاں ہم ڈیلیور کرتے ہیں۔",
     },
     {
       title: "ڈیلیوری چارجز",
@@ -43,7 +43,7 @@ const UR = {
     },
     {
       title: "ڈیلیوری کا وقت",
-      body: "کراچی کے اندر عام طور پر آرڈر کنفرم ہونے کے 3–5 کاروباری دنوں میں ڈیلیوری ہو جاتی ہے۔ کچھ وینڈرز اپنا خود کا کوریئر اور ڈیلیوری وقت استعمال کرتے ہیں — تفصیلات کے لیے انفرادی اسٹور پیج دیکھیں۔",
+      body: "عام طور پر آرڈر کنفرم ہونے کے 3–5 کاروباری دنوں میں ڈیلیوری ہو جاتی ہے۔ کچھ وینڈرز اپنا خود کا کوریئر اور ڈیلیوری وقت استعمال کرتے ہیں — تفصیلات کے لیے انفرادی اسٹور پیج دیکھیں۔",
     },
     {
       title: "آپ کا آرڈر کون ڈیلیور کرتا ہے",

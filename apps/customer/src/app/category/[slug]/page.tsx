@@ -4,7 +4,7 @@ import { SlidersHorizontal, TrendingUp } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@kmo/shared/ui/breadcrumbs";
 import { categoryProducts, listAllCategories, liveCategoryIds } from "@/lib/seo-data";
-import { CATEGORY_COPY, SITE_URL, relatedLandingPages, subCategoryCopy, type LandingPage } from "@/lib/seo-pages";
+import { CATEGORY_COPY, OG_IMAGE, SITE_URL, relatedLandingPages, subCategoryCopy, type LandingPage } from "@/lib/seo-pages";
 import { BreadcrumbJsonLd, SeoProductGrid } from "@/components/seo-product-grid";
 
 export const revalidate = 600;
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: data.copy.description,
     robots: empty ? { index: false, follow: true } : undefined,
     alternates: { canonical: `/category/${slug}` },
-    openGraph: { title: data.copy.title, description: data.copy.description, url: `${SITE_URL}/category/${slug}` },
+    openGraph: { title: data.copy.title, description: data.copy.description, url: `${SITE_URL}/category/${slug}`, siteName: "Karachi Mart Online", images: [OG_IMAGE] },
   };
 }
 
