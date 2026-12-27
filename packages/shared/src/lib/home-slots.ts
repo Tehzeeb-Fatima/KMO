@@ -17,7 +17,7 @@ interface SlotCategory {
 
 /** The category switched on for one place, if any. */
 export function homeSlotCategory<C extends SlotCategory>(categories: C[], order: HomeSlot): C | undefined {
-  return categories.find((c) => !c.parent_id && c.show_on_homepage && c.homepage_order === order);
+  return categories.find((c) => c.show_on_homepage && c.homepage_order === order);
 }
 
 /** One product from each shop in turn, so a single shop doesn't fill a section. */

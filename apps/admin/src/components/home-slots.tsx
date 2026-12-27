@@ -7,11 +7,14 @@ import { supabase } from "../lib/supabase";
 export function HomeSlots() {
   const queryClient = useQueryClient();
   const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: () => listCategories(supabase) });
-  const main = categories.filter((c) => !c.parent_id);
+  // each main category, followed by its subcategories
+  const choices = categories
+    .filter((c) => !c.parent_id)
+    .flatMap((m) => [m, ...categories.filter((c) => c.parent_id === m.id)]);
   const save = useMutation({
     mutationFn: async (p: { order: number; categoryId: string; on: boolean }) => {
       // the place is emptied first, so it never holds two categories
-      for (const c of main) {
+      for (const c of categories) {
         if (c.homepage_order === p.order && c.id !== p.categoryId) {
           await updateCategoryHomepage(supabase, c.id, { show_on_homepage: false, homepage_order: 0 });
         }
@@ -31,20 +34,21 @@ export function HomeSlots() {
       </p>
       <div className="flex flex-col">
         {HOME_SLOTS.map((slot) => {
-          const current = main.find((c) => c.homepage_order === slot.order);
+          const current = categories.find((c) => c.homepage_order === slot.order);
           return (
             <div key={slot.order} className="flex flex-wrap items-center gap-3 border-t border-[#F5F0EE] py-3 text-[13px]">
               <span className="min-w-[190px] flex-1 font-semibold text-ink-dark">{slot.label}</span>
               <select
                 aria-label={`Category: ${slot.label}`}
                 value={current?.id ?? ""}
-                disabled={save.isPending || !main.length}
+                disabled={save.isPending || !categories.length}
                 onChange={(e) => save.mutate({ order: slot.order, categoryId: e.target.value, on: true })}
                 className="rounded-md border border-border px-2.5 py-2 text-[13px] text-ink-dark disabled:opacity-60"
               >
                 <option value="">No category</option>
-                {main.map((c) => (
+                {choices.map((c) => (
                   <option key={c.id} value={c.id}>
+                    {c.parent_id ? "\u00a0\u00a0\u21b3 " : ""}
                     {c.name}
                   </option>
                 ))}
