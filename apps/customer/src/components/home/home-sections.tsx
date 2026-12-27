@@ -623,7 +623,7 @@ export function HomePromotion({ promotions, pricing }: { promotions: PromotionWi
             : undefined
         }
       >
-        <div className={promo.image_url ? "max-w-[60%] sm:max-w-[48%]" : "max-w-[620px]"}>
+        <div className={promo.image_url ? "max-w-[56%] sm:max-w-[48%]" : "max-w-[620px]"}>
           <span className="inline-block rounded-full bg-accent px-3 py-1 text-[13px] font-extrabold">
             {promo.badge_text ||
               (promo.discount_type === "percentage"
