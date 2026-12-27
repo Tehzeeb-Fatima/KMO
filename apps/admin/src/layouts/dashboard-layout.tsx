@@ -9,6 +9,7 @@ import {
   markNotificationRead,
 } from "@kmo/shared/api";
 import { ADMIN_NAV_ITEMS, BOOKKEEPING_NAV_ITEM, visibleNavItems } from "../dashboard-nav";
+import { AdminSearch } from "../components/admin-search";
 import { isSuperAdmin } from "../lib/bookkeeping";
 import kmoIcon from "../assets/kmo-icon.png";
 import { supabase } from "../lib/supabase";
@@ -109,7 +110,12 @@ export function DashboardLayout() {
       subtitle={meta.subtitle}
       avatarInitials={initials || "A"}
       onSignOut={() => void signOut()}
-      headerRight={<HeaderNotifications />}
+      headerRight={
+        <>
+          <AdminSearch />
+          <HeaderNotifications />
+        </>
+      }
       homeUrl={CUSTOMER_URL}
       LinkComponent={NavLink}
     >
