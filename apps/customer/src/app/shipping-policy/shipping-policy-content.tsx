@@ -20,7 +20,7 @@ const EN = {
     },
     {
       title: "Who delivers your order",
-      body: "Vendors either manage their own delivery or use a courier partner such as TCS, Leopards Courier or M&P Express. Where KMO books the courier, the courier's status is synced to your order.",
+      body: "Vendors either deliver with their own riders or use our delivery partner, Courier Fast Service, which delivers across Pakistan. Where KMO books the courier, the courier's status is synced to your order.",
     },
     {
       title: "Order tracking",
@@ -47,7 +47,7 @@ const UR = {
     },
     {
       title: "آپ کا آرڈر کون ڈیلیور کرتا ہے",
-      body: "وینڈرز یا تو اپنی ڈیلیوری خود سنبھالتے ہیں یا TCS، Leopards Courier یا M&P Express جیسے کوریئر پارٹنر استعمال کرتے ہیں۔ جہاں KMO کوریئر بک کرتا ہے، کوریئر کا اسٹیٹس آپ کے آرڈر میں اپ ڈیٹ ہوتا رہتا ہے۔",
+      body: "وینڈرز یا تو اپنے رائیڈرز سے ڈیلیوری کرتے ہیں یا ہمارے ڈیلیوری پارٹنر Courier Fast Service کو استعمال کرتے ہیں، جو پورے پاکستان میں ڈیلیوری کرتا ہے۔ جہاں KMO کوریئر بک کرتا ہے، کوریئر کا اسٹیٹس آپ کے آرڈر میں اپ ڈیٹ ہوتا رہتا ہے۔",
     },
     {
       title: "آرڈر ٹریکنگ",

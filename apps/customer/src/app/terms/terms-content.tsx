@@ -5,7 +5,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 const EN = {
   badge: "Legal",
   title: "Terms & conditions",
-  lastUpdated: "Last updated 7 November 2026",
+  lastUpdated: "Last updated 29 December 2026",
   returnPolicy: "Exchange Policy",
   contactUs: "Contact us",
   sections: [
@@ -38,7 +38,7 @@ const EN = {
     },
     {
       title: "6. Vendor fees and payouts",
-      body: "Vendors pay KMO a monthly membership fee. Vendor payouts are processed by KMO on a schedule communicated to each vendor.",
+      body: "Vendor registration is free and there is no platform fee for the first month. After that, the platform fee is Rs. 500 per month. KMO also charges an 8% commission on each successful order. All orders are Cash on Delivery, and vendor payouts are made by bank transfer. Full details, including courier charges, are in the Vendor Rule Book.",
     },
     {
       title: "7. Reward points and KMO wallet",
@@ -62,7 +62,7 @@ const EN = {
 const UR = {
   badge: "قانونی",
   title: "شرائط و ضوابط",
-  lastUpdated: "آخری بار اپ ڈیٹ کیا گیا 7 نومبر 2026",
+  lastUpdated: "آخری بار اپ ڈیٹ کیا گیا 29 دسمبر 2026",
   returnPolicy: "ایکسچینج پالیسی",
   contactUs: "ہم سے رابطہ کریں",
   sections: [
@@ -95,7 +95,7 @@ const UR = {
     },
     {
       title: "6. وینڈر فیس اور ادائیگیاں",
-      body: "وینڈرز KMO کو ماہانہ ممبرشپ فیس دیتے ہیں۔ وینڈر ادائیگیاں KMO ہر وینڈر کو بتائے گئے شیڈول کے مطابق پروسیس کرتا ہے۔",
+      body: "وینڈر رجسٹریشن مفت ہے اور پہلے مہینے کوئی پلیٹ فارم فیس نہیں۔ اس کے بعد پلیٹ فارم فیس 500 روپے ماہانہ ہے۔ KMO ہر کامیاب آرڈر پر 8% کمیشن بھی لیتا ہے۔ تمام آرڈرز کیش آن ڈیلیوری ہیں اور وینڈر کو ادائیگی بینک ٹرانسفر سے ہوتی ہے۔ کوریئر چارجز سمیت مکمل تفصیل وینڈر رول بک میں ہے۔",
     },
     {
       title: "7. ریوارڈ پوائنٹس اور KMO والیٹ",
