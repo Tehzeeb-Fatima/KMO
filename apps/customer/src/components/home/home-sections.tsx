@@ -17,7 +17,7 @@ import {
   toPricingPromotions,
   type BannerRow,
 } from "@kmo/shared/api";
-import { CATEGORY_ICONS, cardPricing, cdnImage, homeSlotCategory, listingCards, mainCategories, mixShops, uniqueByName, type CategoryIconKey, type HomeSlot } from "@kmo/shared/lib";
+import { CATEGORY_ICONS, cardPricing, cdnImage, diversify, familyKey, homeSlotCategory, listingCards, mainCategories, mixShops, uniqueByName, type CategoryIconKey, type HomeSlot } from "@kmo/shared/lib";
 import { Countdown, ProductCardImage } from "@kmo/shared/ui";
 import { supabase } from "@/lib/supabase";
 import { AddToCartButton } from "@/components/product-card-actions";
@@ -531,7 +531,10 @@ export function DiscountedItems({ pricing }: { pricing: Pricing }) {
   if (!data || !openShops || !categories) return null;
   const parents = new Map(categories.map((x) => [x.id, x.parent_id]));
   const topOf = (id: string | null) => (id ? (parents.get(id) ?? id) : "none");
-  const shown = mixByCategory(data.filter((p) => openShops.has(p.vendor_id)), topOf, seed).slice(0, DISCOUNTED_SHOWN);
+  const shown = diversify(
+    mixByCategory(data.filter((p) => openShops.has(p.vendor_id)), topOf, seed),
+    familyKey,
+  ).slice(0, DISCOUNTED_SHOWN);
   if (!shown.length) return null;
   return (
     <section className={SECTION}>
@@ -556,12 +559,12 @@ function useSectionProducts(key: string, filter: Parameters<typeof cachedProduct
   const { data } = useQuery({
     queryKey: ["home-section", key],
     queryFn: async () =>
-      uniqueByName(await cachedProducts({ ...filter, sort: "newest", limit: 60 })).filter(
+      uniqueByName(await cachedProducts({ ...filter, sort: "newest", limit: 60, diverse: true })).filter(
         (p) => p.product_images.length && (p.stock_quantity === null || p.stock_quantity > 0),
       ),
     enabled,
   });
-  return data && openShops ? mixShops(data.filter((p) => openShops.has(p.vendor_id))) : [];
+  return data && openShops ? diversify(mixShops(data.filter((p) => openShops.has(p.vendor_id))), familyKey) : [];
 }
 
 const SECTION_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6";

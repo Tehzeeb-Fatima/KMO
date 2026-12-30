@@ -18,17 +18,20 @@ import {
   askProductQuestion,
   listActivePromotions,
   toPricingPromotions,
+  type ProductShade,
 } from "@kmo/shared/api";
 import {
   bestPromotionForProduct,
   cardPricing, cardStats,
   cdnImage,
   cdnMedia,
+  familyKey,
   findVariant,
   isColourOption,
   photoOptionName,
   mainImageUrl,
   optionGroups,
+  shadeName,
   uniqueByName,
   variantOptions,
 } from "@kmo/shared/lib";
@@ -47,9 +50,12 @@ const SHOW_QUESTIONS = false;
 
 export default function ProductDetailClient({
   initialProduct,
+  shades = [],
 }: {
   /** Fetched on the server so the first HTML already holds the product (for Google). */
   initialProduct?: Awaited<ReturnType<typeof getProductBySlug>>;
+  /** The same design in other shades, each its own product. */
+  shades?: ProductShade[];
 }) {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
@@ -228,8 +234,9 @@ export default function ProductDetailClient({
   const { data: moreFromVendor } = useQuery({
     queryKey: ["more-from-vendor", product?.vendors?.id, product?.id],
     queryFn: async () =>
-      (await cachedProducts({ vendorId: product!.vendors!.id, limit: 6 }))
-        .filter((p) => p.id !== product!.id)
+      // this design's other shades have their own row
+      (await cachedProducts({ vendorId: product!.vendors!.id, limit: 6, diverse: true }))
+        .filter((p) => familyKey(p) !== familyKey(product!))
         .slice(0, 5),
     enabled: !!product?.vendors,
   });
@@ -751,6 +758,27 @@ export default function ProductDetailClient({
           ) : null}
         </div>
       </div>
+
+      {/* the same design in other shades, each its own product */}
+      {shades.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.product.moreShades}</h2>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {shades.map((s) => (
+              <Link key={s.id} href={`/product/${s.slug}`} prefetch={false} title={s.name} className="w-[104px] shrink-0 sm:w-[124px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={cdnImage(s.imageUrl, 260)}
+                  alt={s.name}
+                  loading="lazy"
+                  className="aspect-square w-full rounded-lg border border-border bg-surface object-cover"
+                />
+                <span className="mt-1.5 line-clamp-2 block text-[13.5px] leading-[1.35] text-ink-dark">{shadeName(s.name)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* description: full width under the buy area so the columns above stay short */}
       {shownDescription || (product.tags && product.tags.length > 0) ? (

@@ -9,6 +9,7 @@ export * from "./csv";
 export * from "./product-image";
 export * from "./variant-options";
 export * from "./product-dedupe";
+export * from "./product-family";
 export * from "./courier-pricing";
 export * from "./product-title";
 export * from "./category-suggest";

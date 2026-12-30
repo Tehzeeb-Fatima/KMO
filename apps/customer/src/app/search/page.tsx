@@ -12,14 +12,14 @@ import {
   promotionProductFilter,
   toPricingPromotions,
 } from "@kmo/shared/api";
-import { cardPricing, cardStats, colourInSearch, listingCards, mainCategories } from "@kmo/shared/lib";
+import { cardPricing, cardStats, mainCategories } from "@kmo/shared/lib";
 import { ProductCard, useSaleTag } from "@kmo/shared/ui";
 import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/lib/meta-pixel";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { TranslationTree } from "@/lib/i18n/translations";
 import { PageLoader } from "@/components/page-loader";
-import { cachedProductPage } from "@/lib/cached-products";
+import { cachedCardPage, loadedCards, nextCardOffset } from "@/lib/cached-products";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 
@@ -113,11 +113,11 @@ function SearchPageContent() {
   const activePromo = promo ? activePromotions?.find((p) => p.id === promo) : undefined;
   const promoFilter = activePromo ? promotionProductFilter(activePromo) : {};
 
-  // 24 products at a time; "Load more" asks for the next 24.
+  // A page of cards at a time; "Load more" asks for the next one.
   const { data: pages, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["search", q, category, promo, minPrice, maxPrice, sort, onSale],
     queryFn: ({ pageParam }) =>
-      cachedProductPage(
+      cachedCardPage(
         {
           onSale,
           search: q || undefined,
@@ -129,11 +129,10 @@ function SearchPageContent() {
         pageParam,
       ),
     initialPageParam: 0,
-    getNextPageParam: (last, all) => (last.products.length && all.length * 24 < last.total ? all.length * 24 : undefined),
+    getNextPageParam: nextCardOffset,
     enabled: !promo || !!activePromotions,
   });
-  // a product added between two pages can push one into both
-  const products = pages && [...new Map(pages.pages.flatMap((page) => page.products).map((p) => [p.id, p])).values()];
+  const cards = loadedCards(pages?.pages);
   const total = pages?.pages[pages.pages.length - 1]?.total ?? 0;
 
   const filterPanel = (
@@ -379,18 +378,15 @@ function SearchPageContent() {
               ? Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="h-64 animate-pulse rounded-lg bg-surface-alt" />
                 ))
-              : products?.flatMap((p) => {
-                  // "white slipper": show just the white one; otherwise every colour is its own card.
-                  const named = q ? colourInSearch(p.product_variants, q) : null;
-                  return listingCards(p, named).map((c) => ({ p, c }));
-                }).map(({ p, c }) => {
+              : cards?.map((c) => {
+                  const p = c.product;
                   const cp = cardPricing(
                     { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
                     pricingPromotions,
                   );
                   return (
                     <ProductCard
-                      key={`${p.id}-${c.colour ?? ""}`}
+                      key={c.href}
                       href={c.href}
                       LinkComponent={Link}
                       imageUrl={c.imageUrl}
@@ -403,7 +399,7 @@ function SearchPageContent() {
                     />
                   );
                 })}
-            {!isLoading && products?.length === 0 ? (
+            {!isLoading && cards?.length === 0 ? (
               <div className="col-span-full rounded-lg border border-dashed border-border p-10 text-center text-[15.5px] text-muted">
                 {t.search.noResults}
               </div>

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { cachedActivePromotions, cachedServerSupabase } from "./server-cache";
 import { listPublishedProducts, toPricingPromotions } from "@kmo/shared/api";
 import type { ProductWithMedia } from "@kmo/shared/api";
-import { cardPricing, listingCards } from "@kmo/shared/lib";
+import { cardPricing, diversify, familyKey, listingCards } from "@kmo/shared/lib";
 import type { LandingPage } from "./seo-pages";
 
 /** Read-only client for server-rendered pages (public data only); each read
@@ -54,7 +54,8 @@ export interface GridProduct {
 
 async function toGridProducts(products: ProductWithMedia[]): Promise<GridProduct[]> {
   const promotions = toPricingPromotions(await cachedActivePromotions(100).catch(() => []));
-  return products.flatMap((p) => listingCards(p).map((card) => ({ p, card }))).map(({ p, card }) => {
+  const cards = products.flatMap((p) => listingCards(p).map((card) => ({ p, card })));
+  return diversify(cards, ({ p }) => familyKey(p)).map(({ p, card }) => {
     const cp = cardPricing(
       { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
       promotions,
@@ -75,7 +76,7 @@ async function toGridProducts(products: ProductWithMedia[]): Promise<GridProduct
 
 /** Cached per request: the page and its metadata (noindex when empty) both read it. */
 export const categoryProducts = cache(async (categoryId: string): Promise<GridProduct[]> => {
-  const products = await listPublishedProducts(serverSupabase(), { categoryId, limit: 60 }).catch(() => []);
+  const products = await listPublishedProducts(serverSupabase(), { categoryId, limit: 60, diverse: true }).catch(() => []);
   return toGridProducts(products);
 });
 
@@ -87,14 +88,14 @@ export async function landingProducts(page: LandingPage): Promise<GridProduct[]>
 
   for (const slug of page.categorySlugs ?? []) {
     const cat = categories.find((c) => c.slug === slug);
-    if (cat) add(await listPublishedProducts(supabase, { categoryId: cat.id, limit: 60 }).catch(() => []));
+    if (cat) add(await listPublishedProducts(supabase, { categoryId: cat.id, limit: 60, diverse: true }).catch(() => []));
   }
   for (const term of page.nameTerms ?? []) {
-    add(await listPublishedProducts(supabase, { nameContains: term, limit: 60 }).catch(() => []));
+    add(await listPublishedProducts(supabase, { nameContains: term, limit: 60, diverse: true }).catch(() => []));
   }
   for (const vendorSlug of page.vendorSlugs ?? []) {
     const { data: vendor } = await supabase.from("vendors").select("id").eq("slug", vendorSlug).maybeSingle();
-    if (vendor) add(await listPublishedProducts(supabase, { vendorId: vendor.id, limit: 60 }).catch(() => []));
+    if (vendor) add(await listPublishedProducts(supabase, { vendorId: vendor.id, limit: 60, diverse: true }).catch(() => []));
   }
   return toGridProducts([...found.values()].slice(0, 60));
 }

@@ -2,7 +2,7 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cachedServerSupabase } from "@/lib/server-cache";
-import { getProductBySlug } from "@kmo/shared/api";
+import { getProductBySlug, listProductShades } from "@kmo/shared/api";
 import { mainImageUrl } from "@kmo/shared/lib";
 import ProductDetailClient from "./product-detail-client";
 
@@ -68,13 +68,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const product = await fetchProduct(slug);
   // A real 404 for unknown slugs (old WooCommerce links), not a 200 "soft 404".
   if (product === null) notFound();
+  // on the server, so Google finds every shade's page from any one of them
+  const shades = product ? await listProductShades(cachedServerSupabase(), product).catch(() => []) : [];
 
   // The client component already emits the Product structured data; with the
   // product passed in, it now renders (data included) in the server HTML.
   // Suspense: the client reads ?colour= with useSearchParams.
   return (
     <Suspense>
-      <ProductDetailClient initialProduct={product ?? undefined} />
+      <ProductDetailClient initialProduct={product ?? undefined} shades={shades} />
     </Suspense>
   );
 }

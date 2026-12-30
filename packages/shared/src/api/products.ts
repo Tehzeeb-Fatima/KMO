@@ -3,7 +3,10 @@ import type { Database } from "../types";
 import { nonEmptyCategories } from "../lib/category-tree";
 import { parseCsv, toCsv } from "../lib/csv";
 import { cleanProductText, formatProductTitle } from "../lib/product-title";
-import { rankBySearch } from "../lib/search-rank";
+import { designName, diversify, familyKey } from "../lib/product-family";
+import { mainImageUrl } from "../lib/product-image";
+import { rankBySearch, searchTiers } from "../lib/search-rank";
+import { colourInSearch, listingCards } from "../lib/variant-options";
 import { suggestCategories } from "../lib/category-suggest";
 import { fileExt, removeMedia, uploadMedia } from "./media";
 
@@ -37,7 +40,9 @@ const PRODUCT_WITH_MEDIA_SELECT =
 const PRODUCT_CARD_SELECT =
   "id, vendor_id, category_id, name, slug, price, compare_at_price, sku, stock_quantity, status, created_at, " +
   "brand, tags, has_360_view, sold_badge, admin_rating, admin_rating_count, review_count, review_sum, " +
-  "product_images(id, url, sort_order, variant_id), product_variants(*), vendors(id, store_name, slug, owner_id)";
+  "vendors(id, store_name, slug, owner_id), product_images(id, url, sort_order, variant_id), product_variants(*)";
+/** The same without photos and options: a product with 100 designs has a lot of both. */
+const PRODUCT_CARD_BASE = PRODUCT_CARD_SELECT.slice(0, PRODUCT_CARD_SELECT.indexOf(", product_images("));
 
 /** Vendor's own products (any status), for the Products list dashboard page.
  *
@@ -292,17 +297,19 @@ export type PublishedProductsFilter = {
     /** Only products with their own discount ("was" price above the price). */
     onSale?: boolean;
     limit?: number;
+    /** Pick from every match with shades of one design kept apart, instead of
+     *  just the newest `limit` products. */
+    diverse?: boolean;
 };
 
 async function publishedQuery(
   supabase: Client,
   select: string,
   filter?: PublishedProductsFilter,
-  count?: "exact",
 ) {
   let query = supabase
     .from("products")
-    .select(select, { count })
+    .select(select)
     .eq("status", "published");
 
   if (filter?.productIds) query = query.in("id", filter.productIds);
@@ -358,6 +365,11 @@ export async function listPublishedProducts(
 ): Promise<ProductWithMedia[]> {
   if (filter?.productIds && filter.productIds.length === 0) return [];
 
+  if (filter?.diverse) {
+    const rows = spread(await productIndex(supabase, filter), filter, (r) => r);
+    return cardsByIds(supabase, rows.slice(0, filter.limit).map((r) => r.id));
+  }
+
   // Card fields only: callers render lists. The product page loads the full
   // product separately (getProductBySlug).
   const { query } = await publishedQuery(supabase, PRODUCT_CARD_SELECT, filter);
@@ -370,7 +382,90 @@ export async function listPublishedProducts(
 
 export type ProductPage = { products: ProductWithMedia[]; total: number };
 
-/** One page of the same list, with how many products there are in all. */
+/** The few fields that decide a list's order, a small fraction of a full card. */
+const INDEX_SELECT = "id, name, vendor_id, brand, tags, price, compare_at_price";
+/** Which photos a product has and the option each one shows. Asked for by id, a
+ *  few products at a time: over a whole sorted list it takes seconds. */
+const INDEX_PHOTOS_SELECT = "id, product_images(id, sort_order, product_variants(option_name, option_value))";
+
+interface IndexRow {
+  id: string;
+  name: string;
+  vendor_id: string;
+  brand: string | null;
+  tags: string[] | null;
+  price: number;
+  compare_at_price: number | null;
+  product_images: { id: string; sort_order: number; product_variants: { option_name: string; option_value: string } | null }[];
+}
+
+/** Every match, in groups that are shown one after the other: better search
+ *  matches first, and products without a photo at the very end. */
+async function productIndex(supabase: Client, filter: PublishedProductsFilter): Promise<IndexRow[][]> {
+  let found: Omit<IndexRow, "product_images">[] = [];
+  // the database answers with at most 1000 rows at a time
+  for (let from = 0; ; from += 1000) {
+    const { query } = await publishedQuery(supabase, INDEX_SELECT, { ...filter, limit: undefined });
+    const { data, error } = await query.range(from, from + 999);
+    if (error) throw error;
+    found.push(...(data as unknown as IndexRow[]));
+    if (data.length < 1000) break;
+  }
+  if (filter.onSale) found = found.filter(discounted);
+  const photos = new Map(
+    (await byIdChunks<Pick<IndexRow, "id" | "product_images">>(supabase, INDEX_PHOTOS_SELECT, found.map((r) => r.id))).map(
+      (r) => [r.id, r.product_images],
+    ),
+  );
+  const rows: IndexRow[] = found.map((r) => ({ ...r, product_images: photos.get(r.id) ?? [] }));
+  const withPhoto = rows.filter((r) => r.product_images.length);
+  const tiers = ranksSearch(filter) ? searchTiers(withPhoto, filter.search!) : [withPhoto];
+  return [...tiers, rows.filter((r) => !r.product_images.length)];
+}
+
+/** Shades of one design are kept apart, unless the shopper sorts by price. */
+function spread<T>(groups: T[][], filter: PublishedProductsFilter, rowOf: (item: T) => IndexRow): T[] {
+  if (filter.sort === "price_asc" || filter.sort === "price_desc") return groups.flat();
+  const out: T[] = [];
+  for (const group of groups) {
+    const last = out[out.length - 1];
+    out.push(...diversify(group, (item) => familyKey(rowOf(item)), last && familyKey(rowOf(last))));
+  }
+  return out;
+}
+
+/** Rows by id, in parts so no address gets too long and no query runs too long,
+ *  a few at a time so one visitor doesn't keep the whole database busy. */
+async function byIdChunks<T>(
+  supabase: Client,
+  select: string,
+  ids: string[],
+  table: "products" | "product_images" = "products",
+): Promise<T[]> {
+  const chunks = Array.from({ length: Math.ceil(ids.length / 60) }, (_, i) => ids.slice(i * 60, i * 60 + 60));
+  const parts: T[][] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const at = next++;
+      const { data, error } = await supabase.from(table).select(select).in("id", chunks[at]);
+      if (error) throw error;
+      parts[at] = data as unknown as T[];
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return parts.flat();
+}
+
+/** Listing cards for these ids, in the same order. */
+async function cardsByIds(supabase: Client, ids: string[]): Promise<ProductWithMedia[]> {
+  const found = await byIdChunks<ProductWithMedia>(supabase, PRODUCT_CARD_SELECT, ids);
+  const byId = new Map(found.map((p) => [p.id, p]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** One page of the same list, with how many products there are in all. The
+ *  order is worked out over every match, so pages never repeat a product. */
 export async function listPublishedProductsPage(
   supabase: Client,
   filter: PublishedProductsFilter,
@@ -378,30 +473,101 @@ export async function listPublishedProductsPage(
   size: number,
 ): Promise<ProductPage> {
   if (filter.productIds && filter.productIds.length === 0) return { products: [], total: 0 };
+  const rows = spread(await productIndex(supabase, filter), filter, (r) => r);
+  const ids = rows.slice(offset, offset + size).map((r) => r.id);
+  return { products: await cardsByIds(supabase, ids), total: rows.length };
+}
 
-  if (!filter.onSale && !ranksSearch(filter)) {
-    const { query } = await publishedQuery(supabase, PRODUCT_CARD_SELECT, filter, "exact");
-    const { data, error, count } = await query.range(offset, offset + size - 1);
-    // asking past the end (products removed since the last page) is just empty
-    if (error && error.code !== "PGRST103") throw error;
-    return { products: (data ?? []) as unknown as ProductWithMedia[], total: count ?? offset };
-  }
+/** A product as one listing card: the product itself, or one of its colours. */
+export type ListingCard = {
+  product: Omit<ProductWithMedia, "product_images" | "product_variants">;
+  colour: string | null;
+  imageUrl: string | undefined;
+  href: string;
+  name: string;
+};
+/** `total` counts products, `totalCards` the cards to page through. */
+export type ListingCardPage = { cards: ListingCard[]; total: number; totalCards: number };
 
-  // Sale and search order need every match before a page can be cut, so read
-  // only the few fields that decide it, then the cards for this page.
-  const { query } = await publishedQuery(supabase, "id, name, brand, tags, price, compare_at_price", filter);
-  const { data, error } = await query;
+/** The cards an index row will have. Its photos aren't loaded yet, so each
+ *  card's `imageUrl` is the photo's id. */
+function rowCards(row: IndexRow, search?: string) {
+  const images = [...row.product_images].sort((a, b) => a.sort_order - b.sort_order);
+  const variants = new Map<string, { id: string; option_name: string; option_value: string }>();
+  const tagged = images.map((i) => {
+    const v = i.product_variants;
+    const id = v && `${v.option_name}|${v.option_value}`;
+    if (v && id) variants.set(id, { id, ...v });
+    return { url: i.id, sort_order: i.sort_order, variant_id: id };
+  });
+  const options = [...variants.values()];
+  // "white slipper": just the white one
+  const named = search ? colourInSearch(options, search) : null;
+  return listingCards({ slug: "", name: row.name, product_variants: options, product_images: tagged }, named);
+}
+
+/** One page of a storefront grid, where every colour with its own photo is a
+ *  card. Colours of one product are spread out like shades of one design. */
+export async function listProductCardsPage(
+  supabase: Client,
+  filter: PublishedProductsFilter,
+  offset: number,
+  size: number,
+): Promise<ListingCardPage> {
+  if (filter.productIds && filter.productIds.length === 0) return { cards: [], total: 0, totalCards: 0 };
+  const groups = await productIndex(supabase, filter);
+  const all = spread(
+    groups.map((rows) => rows.flatMap((row) => rowCards(row, filter.search).map((card) => ({ row, card })))),
+    filter,
+    (c) => c.row,
+  );
+  const page = all.slice(offset, offset + size);
+  const [found, photos] = await Promise.all([
+    byIdChunks<ListingCard["product"]>(supabase, PRODUCT_CARD_BASE, [...new Set(page.map((c) => c.row.id))]),
+    byIdChunks<{ id: string; url: string }>(supabase, "id, url", page.flatMap((c) => c.card.imageUrl ?? []), "product_images"),
+  ]);
+  const products = new Map(found.map((p) => [p.id, p]));
+  const urls = new Map(photos.map((i) => [i.id, i.url]));
+  const cards = page.flatMap(({ row, card }): ListingCard[] => {
+    const product = products.get(row.id);
+    if (!product) return [];
+    return [
+      {
+        product,
+        colour: card.colour,
+        imageUrl: card.imageUrl && urls.get(card.imageUrl),
+        href: `/product/${product.slug}${card.href.slice("/product/".length)}`,
+        name: card.name,
+      },
+    ];
+  });
+  return { cards, total: groups.flat().length, totalCards: all.length };
+}
+
+export type ProductShade = { id: string; name: string; slug: string; price: number; imageUrl: string };
+
+/** The other shades of a product's design that are their own listings, with a photo. */
+export async function listProductShades(
+  supabase: Client,
+  product: { id: string; name: string; vendor_id: string },
+): Promise<ProductShade[]> {
+  const base = designName(product.name).replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data, error } = await supabase
+    .from("products")
+    .select("id, name, slug, price, vendor_id, product_images(url, sort_order)")
+    .eq("status", "published")
+    .eq("vendor_id", product.vendor_id)
+    .neq("id", product.id)
+    .ilike("name", `${base}%`)
+    .order("name")
+    .limit(200);
   if (error) throw error;
-  type Light = { id: string; name: string; brand: string | null; tags: string[] | null; price: number; compare_at_price: number | null };
-  let light = data as unknown as Light[];
-  if (filter.onSale) light = light.filter(discounted);
-  if (ranksSearch(filter)) light = rankBySearch(light, filter.search!);
-  const ids = light.slice(offset, offset + size).map((p) => p.id);
-  if (!ids.length) return { products: [], total: light.length };
-  const cards = await supabase.from("products").select(PRODUCT_CARD_SELECT).in("id", ids);
-  if (cards.error) throw cards.error;
-  const byId = new Map((cards.data as unknown as ProductWithMedia[]).map((p) => [p.id, p]));
-  return { products: ids.flatMap((id) => byId.get(id) ?? []), total: light.length };
+  const key = familyKey(product);
+  type Row = Omit<ProductShade, "imageUrl"> & { vendor_id: string; product_images: { url: string; sort_order: number }[] };
+  return (data as unknown as Row[]).flatMap((p) => {
+    const imageUrl = mainImageUrl(p.product_images);
+    return imageUrl && familyKey(p) === key ? [{ id: p.id, name: p.name, slug: p.slug, price: p.price, imageUrl }] : [];
+  });
 }
 
 /** Live products for a hand-picked list of slugs, as listing cards. */

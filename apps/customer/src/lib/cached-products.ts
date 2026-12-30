@@ -1,9 +1,10 @@
 import {
   listPublishedProducts,
-  listPublishedProductsPage,
-  type ProductPage,
+  listProductCardsPage,
+  type ListingCardPage,
   type ProductWithMedia,
 } from "@kmo/shared/api";
+import { CARDS_PER_PAGE } from "@/lib/listing-page";
 import { supabase } from "@/lib/supabase";
 
 type Filter = NonNullable<Parameters<typeof listPublishedProducts>[1]>;
@@ -31,12 +32,21 @@ export async function cachedProducts(filter: Filter = {}): Promise<ProductWithMe
   return fromCache<ProductWithMedia[]>(query);
 }
 
-/** One page of 24, for "Load more". */
-export async function cachedProductPage(filter: Filter, offset: number): Promise<ProductPage> {
-  if (filter.productIds && filter.productIds.length === 0) return { products: [], total: 0 };
+/** One page of a grid, for "Load more". */
+export async function cachedCardPage(filter: Filter, offset: number): Promise<ListingCardPage> {
+  if (filter.productIds && filter.productIds.length === 0) return { cards: [], total: 0, totalCards: 0 };
   const params = toParams(filter);
+  params.set("cards", "true");
   params.set("offset", String(offset));
   const query = params.toString();
-  if (query.length > 6000) return listPublishedProductsPage(supabase, filter, offset, 24);
-  return fromCache<ProductPage>(query);
+  if (query.length > 6000) return listProductCardsPage(supabase, filter, offset, CARDS_PER_PAGE);
+  return fromCache<ListingCardPage>(query);
 }
+
+/** Where the next page starts, or undefined after the last one. */
+export const nextCardOffset = (last: ListingCardPage, all: ListingCardPage[]) =>
+  last.cards.length && all.length * CARDS_PER_PAGE < last.totalCards ? all.length * CARDS_PER_PAGE : undefined;
+
+/** All loaded cards; a product added between two pages can push one into both. */
+export const loadedCards = (pages: ListingCardPage[] | undefined) =>
+  pages && [...new Map(pages.flatMap((page) => page.cards).map((c) => [c.href, c])).values()];

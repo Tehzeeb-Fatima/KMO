@@ -13,7 +13,7 @@ import {
   toPricingPromotions,
   unfollowVendor,
 } from "@kmo/shared/api";
-import { cardPricing, cardStats, cdnImage, colourCards, mainImageUrl } from "@kmo/shared/lib";
+import { cardPricing, cardStats, cdnImage } from "@kmo/shared/lib";
 import { Breadcrumbs, PillTabs, ProductCard } from "@kmo/shared/ui";
 import { WEEK_DAYS, type BusinessHours, type VendorPolicies } from "@kmo/shared/types";
 import { useAuth } from "@kmo/shared/auth";
@@ -21,7 +21,7 @@ import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { StorePageSkeleton } from "@/components/page-loader";
 import { DEFAULT_VENDOR_BANNER } from "@/lib/vendor-banner";
-import { cachedProductPage } from "@/lib/cached-products";
+import { cachedCardPage, loadedCards, nextCardOffset } from "@/lib/cached-products";
 
 type Tab = "products" | "policies" | "reviews" | "about";
 
@@ -264,40 +264,27 @@ function HoursPill({ onVacation, sub }: { onVacation: boolean; sub?: string }) {
   );
 }
 
-/** A store's products, 24 at a time; "Load more" asks for the next 24. */
+/** A store's cards (each colour with its own photo gets one), a page at a time. */
 function useVendorProducts(vendorId: string | undefined) {
   const query = useInfiniteQuery({
     queryKey: ["vendor-product-pages", vendorId],
-    queryFn: ({ pageParam }) => cachedProductPage({ vendorId }, pageParam),
+    queryFn: ({ pageParam }) => cachedCardPage({ vendorId }, pageParam),
     initialPageParam: 0,
-    getNextPageParam: (last, all) => (last.products.length && all.length * 24 < last.total ? all.length * 24 : undefined),
+    getNextPageParam: nextCardOffset,
     enabled: !!vendorId,
   });
   const pages = query.data?.pages;
-  // a product added between two pages can push one into both
-  const products = pages && [...new Map(pages.flatMap((page) => page.products).map((p) => [p.id, p])).values()];
-  return { ...query, products, total: pages?.[pages.length - 1]?.total ?? 0 };
-}
-
-/** Each colour with its own photo gets its own card, so the range shows at a glance. */
-function storeCards(products: Awaited<ReturnType<typeof cachedProductPage>>["products"] | undefined) {
-  return (products ?? []).flatMap((p) => {
-    const colours = colourCards(p.product_variants, p.product_images);
-    return colours.length
-      ? colours.map((c) => ({ p, colour: c.colour as string | null, imageUrl: c.imageUrl as string | undefined }))
-      : [{ p, colour: null as string | null, imageUrl: mainImageUrl(p.product_images) }];
-  });
+  return { ...query, cards: loadedCards(pages), total: pages?.[pages.length - 1]?.total ?? 0 };
 }
 
 function ProductsTab({ vendorId }: { vendorId: string }) {
   const { t, locale } = useLanguage();
-  const { products, total, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useVendorProducts(vendorId);
+  const { cards, total, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useVendorProducts(vendorId);
   const { data: activePromotions } = useQuery({
     queryKey: ["active-promotions-store"],
     queryFn: () => cachedPromotions(100),
   });
   const pricingPromotions = toPricingPromotions(activePromotions ?? []);
-  const cards = storeCards(products);
 
   return (
     <div>
@@ -317,24 +304,24 @@ function ProductsTab({ vendorId }: { vendorId: string }) {
               <div key={i} className="h-64 animate-pulse rounded-lg bg-surface-alt" />
             ))}
           </div>
-        ) : !products || products.length === 0 ? (
+        ) : !cards || cards.length === 0 ? (
           <div className="col-span-full rounded-lg border border-dashed border-border p-10 text-center text-[15.5px] text-muted">
             {t.store.noProductsListed}
           </div>
         ) : (
-          cards.map(({ p, colour, imageUrl }) => {
+          cards.map(({ product: p, imageUrl, href, name }) => {
             const cp = cardPricing(
               { id: p.id, vendorId: p.vendor_id, categoryId: p.category_id, price: p.price, compareAtPrice: p.compare_at_price },
               pricingPromotions,
             );
             return (
               <ProductCard
-                key={colour ? `${p.id}-${colour}` : p.id}
-                href={colour ? `/product/${p.slug}?colour=${encodeURIComponent(colour)}` : `/product/${p.slug}`}
+                key={href}
+                href={href}
                 LinkComponent={Link}
                 imageUrl={imageUrl}
                 vendorName={p.vendors?.store_name}
-                name={colour ? `${p.name} – ${colour}` : p.name}
+                name={name}
                 price={cp.price}
                 compareAtPrice={cp.compareAtPrice}
                 {...cardStats(p)}

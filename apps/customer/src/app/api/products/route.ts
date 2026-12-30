@@ -1,5 +1,6 @@
-import { listPublishedProducts, listPublishedProductsPage } from "@kmo/shared/api";
-import { createClient } from "@supabase/supabase-js";
+import { listProductCardsPage, listPublishedProducts, listPublishedProductsPage } from "@kmo/shared/api";
+import { CARDS_PER_PAGE } from "@/lib/listing-page";
+import { cachedServerSupabase } from "@/lib/server-cache";
 
 /** Storefront product lists, shared by every shopper for 10 minutes from
  *  Vercel's cache, so the database sends each list once, not once per visit.
@@ -12,11 +13,8 @@ export async function GET(request: Request) {
     return Number.isFinite(n) ? n : undefined;
   };
   const sort = p.get("sort");
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false } },
-  );
+  // the order of a list is read once and reused by all of its pages
+  const supabase = cachedServerSupabase();
   try {
     const filter = {
       categoryId: text("categoryId"),
@@ -29,12 +27,17 @@ export async function GET(request: Request) {
       limit: num("limit"),
       sort: sort === "price_asc" || sort === "price_desc" || sort === "newest" ? (sort as "newest" | "price_asc" | "price_desc") : undefined,
       onSale: p.get("onSale") === "true",
+      diverse: p.get("diverse") === "true",
     };
     // with an offset: one page of the list, for "Load more"
-    const offset = num("offset");
+    const page = num("offset");
+    const offset = page === undefined ? undefined : Math.max(0, Math.floor(page));
     const body = offset === undefined
       ? await listPublishedProducts(supabase, filter)
-      : await listPublishedProductsPage(supabase, filter, Math.max(0, Math.floor(offset)), 24);
+      // the website asks for cards (one per colour); the mobile app for products
+      : p.get("cards") === "true"
+        ? await listProductCardsPage(supabase, filter, offset, CARDS_PER_PAGE)
+        : await listPublishedProductsPage(supabase, filter, offset, 24);
     return Response.json(body, {
       headers: { "Cache-Control": "public, max-age=60, s-maxage=600, stale-while-revalidate=3600" },
     });
