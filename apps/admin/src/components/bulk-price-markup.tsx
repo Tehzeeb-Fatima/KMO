@@ -43,7 +43,26 @@ export function BulkPriceMarkup() {
       setMsg({ ok: true, text: `Done: ${count.toLocaleString()} products are now Rs.${Math.abs(n)} ${n > 0 ? "higher" : "lower"}.` });
       qc.invalidateQueries();
     },
-    onError: (e) => setMsg({ ok: false, text: (e as Error).message }),
+    onError: async (e) => {
+      const text = (e as Error).message;
+      if (!/failed to fetch|networkerror|load failed/i.test(text)) {
+        setMsg({ ok: false, text });
+        return;
+      }
+      // No reply from the server: the change may or may not have gone through,
+      // so check the log before anyone presses the button a second time.
+      const before = log.data?.[0]?.id;
+      const after = await log.refetch();
+      if (after.isError) {
+        setMsg({ ok: false, text: "No reply from the server. Check your internet, then refresh the page and look at Last changes before trying again." });
+      } else if (after.data?.[0]?.id !== before) {
+        setAmount("");
+        setMsg({ ok: true, text: "The reply got lost, but the change was saved (see Last changes). Do not apply it again." });
+        qc.invalidateQueries();
+      } else {
+        setMsg({ ok: false, text: "No reply from the server, and no change is saved yet. Wait a minute, refresh the page and check Last changes before trying again." });
+      }
+    },
   });
 
   if (superAdmin !== true) return null;
