@@ -17,9 +17,10 @@ async function fetchSeoData(slug: string) {
 
   // What the store sells most, so its title matches what people search for
   // (e.g. "Hamari Mitti Pakistan – Kitchenware & Cookware").
-  const { data: rows } = await supabase
+  const { data: rows, error: rowsError } = await supabase
     .from("products")
-    .select("categories(name)")
+    // products has two links to categories, so the one to use must be named
+    .select("categories!products_category_id_fkey(name)")
     .eq("vendor_id", data.id)
     .eq("status", "published")
     .limit(300);
@@ -29,7 +30,12 @@ async function fetchSeoData(slug: string) {
     if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const topCategories = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => n);
-  return { ...data, topCategories, productCount: rows?.length ?? 0 };
+  return {
+    ...data,
+    topCategories,
+    // null = lookup failed: unknown, so the page must not be hidden from Google
+    productCount: rowsError ? null : (rows?.length ?? 0),
+  };
 }
 
 /** Cuts at a word boundary so search results never show half a word. */
