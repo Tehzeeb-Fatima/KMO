@@ -15,6 +15,20 @@ export interface CategoryCopy {
 
 /** Hand-written copy for main categories, by slug. Sub-categories get a generated line. */
 export const CATEGORY_COPY: Record<string, CategoryCopy> = {
+  "womens-fashion-lingerie-innerwear": {
+    title: "Ladies Undergarments Online in Pakistan – Bras, Panties & Shapewear",
+    description:
+      "Buy ladies undergarments online in Pakistan: cotton and padded bras, panties, bra and panty sets, camisoles and body shapers. Cash on delivery.",
+    intro:
+      "Cotton, padded and sports bras, panties, matching sets, camisoles and body shapers, in single pieces and value packs. Pay cash when your order arrives, all over Pakistan.",
+  },
+  "womens-fashion-nightwear-loungewear": {
+    title: "Ladies Night Suits & Nightwear Online in Pakistan – Silk & Cotton",
+    description:
+      "Buy ladies night suits online in Pakistan: silk and satin night suits, nighties, printed loungewear and co-ord sets. Cash on delivery.",
+    intro:
+      "Silk and satin night suits, nighties, printed loungewear and co-ord sets from verified sellers. Pay cash when your order arrives, all over Pakistan.",
+  },
   "womens-fashion": {
     title: "Women's Clothing Online in Pakistan – Lawn, Co-ord Sets, Nightwear & Bags",
     description:
@@ -517,6 +531,78 @@ export const LANDING_PAGES: LandingPage[] = [
       { q: "What does Tiny Treasures sell?", a: "Baby, girls' and boys' clothing from newborn sizes up to 14 years, including hoodies, sweatshirts, dresses, tops, skirts and sets." },
       { q: "Are the sizes written on the product?", a: "Yes. The age size is part of each product name, for example 3–4 Years or 6–9 Months." },
       { q: "Can I pay cash on delivery?", a: "Yes. All orders are cash on delivery." },
+    ],
+  },
+  {
+    slug: "cotton-bra-pakistan",
+    title: "Cotton Bra Price in Pakistan – Packs of 3, 4 & 5 Online",
+    description:
+      "Buy cotton bras online in Pakistan: plain, printed, embroidered, front open and minimizer styles, in single pieces and packs. Cash on delivery.",
+    h1: "Cotton Bras in Pakistan",
+    intro: [
+      "Soft cotton bras for daily wear: plain, printed, embroidered, front open and minimizer styles.",
+      "Choose your size, colour and pack on the product page and pay cash when your order arrives.",
+    ],
+    nameTerms: ["Cotton Bra", "Cotton Embroidered Bra", "Cotton Jersey", "Cotton Net Bra"],
+    linkFrom: ["womens-fashion-lingerie-innerwear"],
+    faqs: [
+      { q: "Which cotton bra is easiest to put on?", a: "A front open bra with buttons or hooks closes at the front, so you do not need to reach behind your back." },
+      { q: "How should I wash a cotton bra?", a: "Hand wash in cool water with a mild detergent and dry in the shade. This helps the elastic last longer." },
+      { q: "Do you deliver all over Pakistan?", a: "Yes. Every order is delivered all over Pakistan with cash on delivery." },
+    ],
+  },
+  {
+    slug: "padded-bra-pakistan",
+    title: "Padded Bra Price in Pakistan – Foam, Push-Up & Wired Bras",
+    description:
+      "Buy padded bras online in Pakistan: lightly padded, double padded, push-up, underwired, strapless and air bras. Prices, sizes and cash on delivery.",
+    h1: "Padded Bras in Pakistan",
+    intro: [
+      "Padded bras for every outfit: light foam cups, double padded, push-up, underwired, half cup, strapless and seamless air bras.",
+      "Sizes and colours in stock are shown on each product page.",
+    ],
+    nameTerms: ["Padded Bra", "Padded Foam Bra", "Padded Button Bra", "Padded Push-Up", "Padded Tube Bra", "Wired Bra", "Air Bra"],
+    linkFrom: ["womens-fashion-lingerie-innerwear"],
+    faqs: [
+      { q: "What is the difference between a wired and a wire-free bra?", a: "A wired bra has an underwire below the cups for a firmer shape. A wire-free bra, such as an air bra, has no metal and feels softer for daily wear." },
+      { q: "Which bra suits off-shoulder outfits?", a: "A strapless padded bra or strapless air bra, because it has no shoulder straps to show." },
+      { q: "Do you deliver all over Pakistan?", a: "Yes. Every order is delivered all over Pakistan with cash on delivery." },
+    ],
+  },
+  {
+    slug: "bra-panty-sets-pakistan",
+    title: "Bra and Panty Sets in Pakistan – Padded & Push-Up Sets",
+    description:
+      "Buy matching bra and panty sets online in Pakistan: padded, push-up and fancy sets in several colours. See prices and pay cash on delivery.",
+    h1: "Bra and Panty Sets in Pakistan",
+    intro: [
+      "Matching bra and panty sets in padded, push-up and fancy styles.",
+      "Each set includes one bra and one matching panty. Pick your colour and size on the product page.",
+    ],
+    nameTerms: ["Bra and Panty Set"],
+    linkFrom: ["womens-fashion-lingerie-innerwear"],
+    faqs: [
+      { q: "What is included in a set?", a: "One bra and one matching panty." },
+      { q: "Are the sets free size?", a: "Some are free size and some come in bra sizes. This is written on each product page." },
+      { q: "Do you deliver all over Pakistan?", a: "Yes. Every order is delivered all over Pakistan with cash on delivery." },
+    ],
+  },
+  {
+    slug: "body-shaper-pakistan",
+    title: "Body Shaper for Women in Pakistan – Price & Shapewear Online",
+    description:
+      "Buy women's body shapers online in Pakistan: tummy and waist shapers, full body shapers and belly support belts. Cash on delivery.",
+    h1: "Body Shapers for Women in Pakistan",
+    intro: [
+      "Seamless shapewear for waist, tummy, hips and thighs, plus belly support belts.",
+      "The fabric is stretchable and sits smoothly under clothes.",
+    ],
+    nameTerms: ["Body Shaper", "Belly Support"],
+    linkFrom: ["womens-fashion-lingerie-innerwear"],
+    faqs: [
+      { q: "What is the difference between a body shaper and a full body shaper?", a: "A body shaper covers the waist, tummy and hips. A full body shaper runs from the bust to the thighs." },
+      { q: "Can I wear a body shaper under clothes?", a: "Yes. The seamless fabric sits flat under most outfits." },
+      { q: "Do you deliver all over Pakistan?", a: "Yes. Every order is delivered all over Pakistan with cash on delivery." },
     ],
   },
 ];
