@@ -54,6 +54,11 @@ export function cachedServerSupabase() {
   return publicClient({ cacheReads: true });
 }
 
+/** The same public reads, always asked from the database. */
+export function freshServerSupabase() {
+  return publicClient();
+}
+
 // The promotions query carries the current time, so its address is new every
 // time; it is cached by name instead.
 const promoOpts = { revalidate: PUBLIC_CACHE_SECONDS, tags: [SHOP_CACHE_TAGS.promotions] };

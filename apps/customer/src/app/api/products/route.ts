@@ -1,6 +1,6 @@
 import { listProductCardsPage, listPublishedProducts, listPublishedProductsPage } from "@kmo/shared/api";
 import { CARDS_PER_PAGE } from "@/lib/listing-page";
-import { cachedServerSupabase } from "@/lib/server-cache";
+import { cachedServerSupabase, freshServerSupabase } from "@/lib/server-cache";
 
 /** Storefront product lists, shared by every shopper for 10 minutes from
  *  Vercel's cache, so the database sends each list once, not once per visit.
@@ -32,14 +32,24 @@ export async function GET(request: Request) {
     // with an offset: one page of the list, for "Load more"
     const page = num("offset");
     const offset = page === undefined ? undefined : Math.max(0, Math.floor(page));
-    const body = offset === undefined
-      ? await listPublishedProducts(supabase, filter)
-      // the website asks for cards (one per colour); the mobile app for products
-      : p.get("cards") === "true"
-        ? await listProductCardsPage(supabase, filter, offset, CARDS_PER_PAGE)
-        : await listPublishedProductsPage(supabase, filter, offset, 24);
+    const read = (client: typeof supabase) =>
+      offset === undefined
+        ? listPublishedProducts(client, filter)
+        // the website asks for cards (one per colour); the mobile app for products
+        : p.get("cards") === "true"
+          ? listProductCardsPage(client, filter, offset, CARDS_PER_PAGE)
+          : listPublishedProductsPage(client, filter, offset, 24);
+    let body = await read(supabase);
+    // A new store opened before its first upload: a kept "no products" answer
+    // would hide the uploads for up to an hour, so it is asked again and not kept.
+    const emptyStore = () => !!filter.vendorId && !filter.search && !offset && ("total" in body ? body.total : body.length) === 0;
+    if (emptyStore()) body = await read(freshServerSupabase());
     return Response.json(body, {
-      headers: { "Cache-Control": "public, max-age=60, s-maxage=600, stale-while-revalidate=3600" },
+      headers: {
+        "Cache-Control": emptyStore()
+          ? "public, max-age=0, s-maxage=15"
+          : "public, max-age=60, s-maxage=600, stale-while-revalidate=3600",
+      },
     });
   } catch {
     return Response.json({ error: "Could not load products." }, { status: 500 });
