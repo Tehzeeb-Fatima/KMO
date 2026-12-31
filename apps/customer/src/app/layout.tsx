@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { AppChrome } from "@/components/app-chrome";
 import { RegisterServiceWorker } from "@/components/register-service-worker";
+import { PhotoFallback } from "@/components/photo-fallback";
 import { MetaPixel } from "@/components/meta-pixel";
 import { Suspense } from "react";
 import { cn } from "@/lib/utils";
@@ -125,6 +126,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }}
         />
         <RegisterServiceWorker />
+        <PhotoFallback />
         {/* Suspense: it reads the URL's search params (PageView on every route change) */}
         <Suspense fallback={null}>
           <MetaPixel />

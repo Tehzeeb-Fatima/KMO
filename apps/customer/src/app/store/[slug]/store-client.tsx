@@ -13,12 +13,13 @@ import {
   toPricingPromotions,
   unfollowVendor,
 } from "@kmo/shared/api";
-import { cardPricing, cardStats, cdnImage } from "@kmo/shared/lib";
+import { cardPricing, cardStats } from "@kmo/shared/lib";
 import { Breadcrumbs, PillTabs, ProductCard } from "@kmo/shared/ui";
 import { WEEK_DAYS, type BusinessHours, type VendorPolicies } from "@kmo/shared/types";
 import { useAuth } from "@kmo/shared/auth";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { PhotoBox } from "@/components/photo-fallback";
 import { StorePageSkeleton } from "@/components/page-loader";
 import { DEFAULT_VENDOR_BANNER } from "@/lib/vendor-banner";
 import { cachedCardPage, loadedCards, nextCardOffset } from "@/lib/cached-products";
@@ -115,32 +116,23 @@ export default function StoreClient() {
 
       <div className="overflow-hidden rounded-[14px] border border-border bg-surface">
         {/* cover banner */}
-        <div
-          className="h-[100px] w-full sm:h-[190px]"
-          style={{
-            backgroundImage: `url(${cdnImage(vendor.cover_url, 1600) ?? DEFAULT_VENDOR_BANNER})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
+        <PhotoBox
+          url={vendor.cover_url}
+          width={1600}
+          placeholder={DEFAULT_VENDOR_BANNER}
+          className="block h-[100px] w-full sm:h-[190px]"
         />
 
         {/* identity row */}
         <div className="grid gap-4 px-4 pb-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-[30px] sm:px-[30px]">
           <div className="-mt-[30px] flex flex-col gap-4 sm:-mt-10 sm:flex-row">
-            <span
+            <PhotoBox
+              url={vendor.logo_url}
+              width={200}
               className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-extrabold text-white ring-4 ring-white sm:h-24 sm:w-24 sm:text-xl"
-              style={
-                vendor.logo_url
-                  ? {
-                      backgroundImage: `url(${cdnImage(vendor.logo_url, 200)})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                    }
-                  : undefined
-              }
             >
               {!vendor.logo_url && initials(vendor.store_name)}
-            </span>
+            </PhotoBox>
 
             <div className="flex flex-col gap-2 pt-0 sm:pt-12">
               <div className="flex flex-wrap items-center gap-2.5">

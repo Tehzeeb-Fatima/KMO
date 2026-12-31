@@ -8,7 +8,7 @@ import { Breadcrumbs } from "@kmo/shared/ui";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { DEFAULT_VENDOR_BANNER } from "@/lib/vendor-banner";
-import { cdnImage } from "@kmo/shared/lib";
+import { PhotoBox } from "@/components/photo-fallback";
 
 export default function VendorsPage() {
   const { t } = useLanguage();
@@ -60,21 +60,20 @@ export default function VendorsPage() {
                 href={`/store/${v.slug}`}
                 className="overflow-hidden rounded-lg border border-border bg-surface"
               >
-                <div
-                  className="h-[76px] bg-surface-alt bg-cover bg-center"
-                  style={{ backgroundImage: `url(${cdnImage(v.cover_url, 800) ?? DEFAULT_VENDOR_BANNER})` }}
+                <PhotoBox
+                  url={v.cover_url}
+                  width={800}
+                  placeholder={DEFAULT_VENDOR_BANNER}
+                  className="block h-[76px] bg-surface-alt"
                 />
                 <div className="-mt-[34px] flex flex-col gap-2.5 p-4">
-                  <span
-                    className="flex h-[50px] w-[50px] items-center justify-center rounded-[10px] bg-primary text-[15.5px] font-bold text-white ring-[3px] ring-white bg-cover bg-center"
-                    style={
-                      v.logo_url
-                        ? { backgroundImage: `url(${cdnImage(v.logo_url, 160)})` }
-                        : undefined
-                    }
+                  <PhotoBox
+                    url={v.logo_url}
+                    width={160}
+                    className="flex h-[50px] w-[50px] items-center justify-center rounded-[10px] bg-primary text-[15.5px] font-bold text-white ring-[3px] ring-white"
                   >
                     {!v.logo_url && v.store_name.charAt(0)}
-                  </span>
+                  </PhotoBox>
                   <div className="flex items-center gap-2">
                     <span className="text-[17px] font-bold tracking-[-0.015em] text-ink-dark">
                       {v.store_name}

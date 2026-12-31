@@ -10,7 +10,7 @@ import { RequireAuth } from "@/components/require-auth";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ListSkeleton } from "@/components/page-loader";
-import { cdnImage } from "@kmo/shared/lib";
+import { PhotoBox } from "@/components/photo-fallback";
 
 export default function FollowingPage() {
   return (
@@ -60,12 +60,13 @@ function FollowingContent() {
               key={v.id}
               className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4"
             >
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-primary text-[15.5px] font-bold text-white bg-cover bg-center"
-                style={v.logo_url ? { backgroundImage: `url(${cdnImage(v.logo_url, 160)})` } : undefined}
+              <PhotoBox
+                url={v.logo_url}
+                width={160}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-primary text-[15.5px] font-bold text-white"
               >
                 {!v.logo_url && v.store_name.charAt(0)}
-              </span>
+              </PhotoBox>
               <Link href={`/store/${v.slug}`} className="min-w-0 flex-1">
                 <p className="truncate text-[15.5px] font-bold text-ink-dark">{v.store_name}</p>
                 <p className="truncate text-[13.5px] text-muted">{v.area || t.header.city}</p>
